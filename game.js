@@ -74,7 +74,8 @@
     glazes: GAME_DATA.glazes.filter(g => state.unlockedGlazes.includes(g.id)),
     syrups: GAME_DATA.syrups.filter(s => state.unlockedSyrups.includes(s.id)),
     sprinkles: GAME_DATA.sprinkles.filter(sp => state.unlockedSprinkles.includes(sp.id)),
-    orderTaken: run.orderTaken
+    orderTaken: run.orderTaken,
+    showHints: state.day === 1 && run.ordersDone === 0
   }));
 
   KitchenPhysics.setOnFryFinished(() => {
@@ -168,13 +169,25 @@
     const sprinkles = GAME_DATA.sprinkles.filter(sp => state.unlockedSprinkles.includes(sp.id));
 
     const palette = GAME_DATA.buddyPalettes[Math.floor(Math.random() * GAME_DATA.buddyPalettes.length)];
+
+    // Первый заказ в 1-й день — всегда полный (для обучения), дальше — разнообразные!
+    const isFirstTutorial = state.day === 1 && run.ordersDone === 0;
+    const roll = Math.random();
+    const wantsPastry = isFirstTutorial ? true : roll < 0.80;
+    const wantsDrink = isFirstTutorial ? true : (!wantsPastry || Math.random() < 0.72);
+
     const order = {
-      pastryId: pastries[Math.floor(Math.random() * pastries.length)].id,
-      drinkId: drinks[Math.floor(Math.random() * drinks.length)].id,
-      iceCount: 2 + Math.floor(Math.random() * 4),
-      glazeId: glazes[Math.floor(Math.random() * glazes.length)].id,
-      syrupId: syrups[Math.floor(Math.random() * syrups.length)].id,
-      sprinkleId: sprinkles[Math.floor(Math.random() * sprinkles.length)].id
+      pastryId: wantsPastry ? pastries[Math.floor(Math.random() * pastries.length)].id : null,
+      glazeId: (wantsPastry && (isFirstTutorial || Math.random() < 0.75))
+        ? glazes[Math.floor(Math.random() * glazes.length)].id : null,
+      syrupId: (wantsPastry && (isFirstTutorial || Math.random() < 0.65))
+        ? syrups[Math.floor(Math.random() * syrups.length)].id : null,
+      sprinkleId: (wantsPastry && (isFirstTutorial || Math.random() < 0.70))
+        ? sprinkles[Math.floor(Math.random() * sprinkles.length)].id : null,
+      drinkId: wantsDrink ? drinks[Math.floor(Math.random() * drinks.length)].id : null,
+      iceCount: wantsDrink
+        ? (isFirstTutorial ? 3 : (Math.random() < 0.25 ? 0 : 1 + Math.floor(Math.random() * 4)))
+        : 0
     };
 
     let maxPatience = 85;
@@ -210,30 +223,54 @@
       return;
     }
     const o = run.customer.order;
-    const pastry = GAME_DATA.pastries.find(x => x.id === o.pastryId);
-    const drink = GAME_DATA.drinks.find(x => x.id === o.drinkId);
-    const glaze = GAME_DATA.glazes.find(x => x.id === o.glazeId);
-    const syrup = GAME_DATA.syrups.find(x => x.id === o.syrupId);
-    const sprinkle = GAME_DATA.sprinkles.find(x => x.id === o.sprinkleId);
+    const pastry = o.pastryId ? GAME_DATA.pastries.find(x => x.id === o.pastryId) : null;
+    const drink = o.drinkId ? GAME_DATA.drinks.find(x => x.id === o.drinkId) : null;
+    const glaze = o.glazeId ? GAME_DATA.glazes.find(x => x.id === o.glazeId) : null;
+    const syrup = o.syrupId ? GAME_DATA.syrups.find(x => x.id === o.syrupId) : null;
+    const sprinkle = o.sprinkleId ? GAME_DATA.sprinkles.find(x => x.id === o.sprinkleId) : null;
+
+    let html = '';
+    if (pastry) {
+      html += `
+        <div class="ticket-section">
+          <span class="ticket-section-title">1. Фритюр</span>
+          <div>${pastry.icon} ${pastry.name}</div>
+        </div>
+        <div class="ticket-section">
+          <span class="ticket-section-title">2. Глазурь и посыпка</span>
+          <div>🥣 Глазурь: ${glaze ? `${glaze.icon} ${glaze.name}` : '<i>Без глазури</i>'}</div>
+          <div>🧴 Сироп: ${syrup ? `${syrup.icon} ${syrup.name}` : '<i>Без сиропа</i>'}</div>
+          <div>🧂 Посыпка: ${sprinkle ? `${sprinkle.icon} ${sprinkle.name}` : '<i>Без посыпки</i>'}</div>
+        </div>
+      `;
+    } else {
+      html += `
+        <div class="ticket-section">
+          <span class="ticket-section-title">Выпечка</span>
+          <div><i>Не нужна</i></div>
+        </div>
+      `;
+    }
+
+    if (drink) {
+      html += `
+        <div class="ticket-section">
+          <span class="ticket-section-title">Бар и лёд</span>
+          <div>${drink.icon} ${drink.name}</div>
+          <div>🧊 Лёд: <strong>${o.iceCount === 0 ? 'Без льда' : `${o.iceCount} шт.`}</strong></div>
+        </div>
+      `;
+    } else {
+      html += `
+        <div class="ticket-section">
+          <span class="ticket-section-title">Напиток</span>
+          <div><i>Не нужен</i></div>
+        </div>
+      `;
+    }
 
     el.ticketNum.textContent = `#0${run.customer.num}`;
-    el.ticketBody.innerHTML = `
-      <div class="ticket-section">
-        <span class="ticket-section-title">1. Фритюр</span>
-        <div>${pastry.icon} ${pastry.name}</div>
-      </div>
-      <div class="ticket-section">
-        <span class="ticket-section-title">2. Бар и лёд</span>
-        <div>${drink.icon} ${drink.name}</div>
-        <div>🧊 Льда: <strong>${o.iceCount} шт.</strong></div>
-      </div>
-      <div class="ticket-section">
-        <span class="ticket-section-title">3. Глазурь и посыпка</span>
-        <div>🥣 Глазурь: ${glaze.icon} ${glaze.name}</div>
-        <div>🧴 Сироп: ${syrup.icon} ${syrup.name}</div>
-        <div>🧂 Посыпка: ${sprinkle.icon} ${sprinkle.name}</div>
-      </div>
-    `;
+    el.ticketBody.innerHTML = html;
   }
 
   function takeOrder() {
@@ -244,19 +281,21 @@
     el.btnTakeOrder.classList.add('hidden');
     el.btnServeOrder.classList.remove('hidden');
     renderTicket();
-    switchStation('fry');
+    // Сразу открываем нужную станцию (если нет выпечки — сразу в Бар!)
+    switchStation(run.customer.order.pastryId ? 'fry' : 'drink');
   }
 
   function serveOrder() {
     if (!run.customer || !run.orderTaken || run.showingResult) return;
 
-    const { fryScore, drinkScore, topScore } = KitchenPhysics.evaluateOrder(run.customer.order);
+    const o = run.customer.order;
+    const { fryScore, drinkScore, topScore } = KitchenPhysics.evaluateOrder(o);
     const waitScore = Math.round(Math.max(10, (run.customer.patience / run.customer.maxPatience) * 100));
     const avg = Math.round((waitScore + fryScore + drinkScore + topScore) / 4);
 
-    const pastry = GAME_DATA.pastries.find(x => x.id === run.customer.order.pastryId);
-    const drink = GAME_DATA.drinks.find(x => x.id === run.customer.order.drinkId);
-    const base = pastry.price + drink.price;
+    const pastry = o.pastryId ? GAME_DATA.pastries.find(x => x.id === o.pastryId) : null;
+    const drink = o.drinkId ? GAME_DATA.drinks.find(x => x.id === o.drinkId) : null;
+    const base = (pastry ? pastry.price : 0) + (drink ? drink.price : 0);
     const earned = Math.round(base * (0.4 + (avg / 100) * 0.6));
 
     let tipMult = 0.35;
@@ -272,9 +311,9 @@
     Storage.save(state);
 
     el.scWait.textContent = `${waitScore}%`;
-    el.scFry.textContent = `${fryScore}%`;
-    el.scDrink.textContent = `${drinkScore}%`;
-    el.scTop.textContent = `${topScore}%`;
+    el.scFry.textContent = o.pastryId ? `${fryScore}%` : '—';
+    el.scDrink.textContent = o.drinkId ? `${drinkScore}%` : '—';
+    el.scTop.textContent = o.pastryId ? `${topScore}%` : '—';
     el.scoreBubbles.classList.remove('hidden');
 
     el.customerSpeech.textContent = avg >= 80
