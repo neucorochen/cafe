@@ -42,7 +42,7 @@
     ticketBody: document.getElementById('ticketBody'),
     btnTrashFry: document.getElementById('btnTrashFry'),
     btnTrashDrink: document.getElementById('btnTrashDrink'),
-    btnHandMode: document.getElementById('btnHandMode'),
+    btnToTopStation: document.getElementById('btnToTopStation'),
     btnGoServe: document.getElementById('btnGoServe'),
     dayModal: document.getElementById('dayModal'),
     dayModalTitle: document.getElementById('dayModalTitle'),
@@ -373,7 +373,7 @@
   el.btnNextCustomer.onclick = () => { AudioFX.click(); spawnNextCustomer(); };
   el.btnTrashFry.onclick = () => { KitchenPhysics.trashFry(); AudioFX.click(); };
   el.btnTrashDrink.onclick = () => { KitchenPhysics.trashDrink(); AudioFX.click(); };
-  el.btnHandMode.onclick = () => { KitchenPhysics.setHandMode(); AudioFX.click(); showToast('✋ Режим руки: тащите выпечку в миску с глазурью'); };
+  el.btnToTopStation.onclick = () => switchStation('top');
   el.btnGoServe.onclick = () => { switchStation('order'); showToast('Нажмите «Отдать заказ» на стойке!'); };
 
   el.btnStartDay.onclick = () => { AudioFX.click(); startDay(); };
