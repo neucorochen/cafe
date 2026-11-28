@@ -413,6 +413,12 @@
     }
     KitchenPhysics.update(dt, hasUpgrade);
     KitchenPhysics.renderAll();
+    if (run.active && state.day === 1 && run.ordersDone === 0 && run.customer && !run.showingResult) {
+      tutBanner.textContent = KitchenPhysics.getTutorialText(run.station, run.customer.order);
+      tutBanner.classList.remove('hidden');
+    } else {
+      tutBanner.classList.add('hidden');
+    }
     requestAnimationFrame(tick);
   }
 
