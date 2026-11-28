@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Aero Café — Papa's Frutiger Aero</title>
+  <title>Aero Café — Frutiger Aero Кафе</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
@@ -32,37 +32,71 @@
 
     <!-- ОСНОВНАЯ ОБЛАСТЬ (СТАНЦИЯ + ЧЕК СПРАВА) -->
     <main class="workspace">
-      <!-- ЛЕВАЯ/ЦЕНТРАЛЬНАЯ ЧАСТЬ: 4 СТАНЦИИ -->
       <section class="stage-container glass-panel">
 
         <!-- 1. ЗАЛ / КАССА (ORDER STATION) -->
         <div class="station-view active" id="view-order">
+          <!-- Реальный интерьер кафе -->
+          <div class="cafe-interior">
+            <div class="wall-back">
+              <div class="cafe-window win-left">
+                <div class="win-sky"></div>
+                <div class="win-hills"></div>
+              </div>
+
+              <div class="cafe-doors">
+                <div class="door-pane">
+                  <div class="win-sky"></div>
+                  <div class="win-hills"></div>
+                  <div class="door-handle"></div>
+                </div>
+                <div class="door-pane">
+                  <div class="win-sky"></div>
+                  <div class="win-hills"></div>
+                  <div class="door-handle"></div>
+                </div>
+              </div>
+
+              <div class="cafe-window win-right">
+                <div class="win-sky"></div>
+                <div class="win-hills"></div>
+              </div>
+
+              <div class="wall-menu-board">
+                <span>AERO MENU</span>
+                <small>🍩 🧇 🫧 🍓</small>
+              </div>
+            </div>
+            <div class="cafe-floor"></div>
+          </div>
+
+          <!-- Декор (стоит на полу, тумбе или закреплён на потолке) -->
           <div class="decor-layer" id="decorLayer"></div>
 
           <div class="customer-stage" id="customerStage">
             <div class="waiting-banner" id="waitingBanner">Нажмите «Начать день», чтобы открыть кафе!</div>
 
-            <!-- Текущий клиент (идут строго по одному) -->
+            <!-- Клиент стоит ровно за стойкой -->
             <div class="active-customer hidden" id="activeCustomer">
               <div class="customer-speech hidden" id="customerSpeech">Привет! Прими мой заказ!</div>
-              <div class="buddy-avatar" id="buddyAvatar"></div>
-              <div class="customer-name-tag" id="customerNameTag">Аква</div>
               <div class="patience-bar-wrap">
                 <div class="patience-bar-fill" id="patienceFill"></div>
               </div>
+              <div class="buddy-avatar" id="buddyAvatar"></div>
             </div>
           </div>
 
-          <!-- Всплывающие пузыри оценки как у Папы Луи -->
+          <!-- Всплывающие оценки -->
           <div class="score-bubbles hidden" id="scoreBubbles">
             <div class="score-orb orb-green"><span id="scWait">100%</span><small>Ждал</small></div>
-            <div class="score-orb orb-orange"><span id="scFry">100%</span><small>Жарка</small></div>
-            <div class="score-orb orb-aqua"><span id="scDrink">100%</span><small>Лёд/Бар</small></div>
+            <div class="score-orb orb-orange"><span id="scFry">100%</span><small>Фритюр</small></div>
+            <div class="score-orb orb-aqua"><span id="scDrink">100%</span><small>Бар/Лёд</small></div>
             <div class="score-orb orb-purple"><span id="scTop">100%</span><small>Посыпка</small></div>
           </div>
 
           <!-- Зелёная глянцевая стойка + стеклянная банка Tips -->
           <div class="order-counter">
+            <div class="customer-name-badge hidden" id="customerNameTag">Аква</div>
             <div class="counter-actions">
               <button class="jelly-btn btn-green btn-lg hidden" id="btnTakeOrder">📝 Принять заказ</button>
               <button class="jelly-btn btn-primary btn-lg hidden" id="btnServeOrder">✨ Отдать заказ</button>
@@ -75,7 +109,7 @@
           </div>
         </div>
 
-        <!-- 2. СТАНЦИЯ ЖАРКИ (FRY STATION) -->
+        <!-- 2. СТАНЦИЯ ФРИТЮРА / ЖАРКИ -->
         <div class="station-view" id="view-fry">
           <div class="station-toolbar" id="fryPalette"></div>
           <div class="canvas-wrap">
@@ -83,12 +117,12 @@
           </div>
           <div class="station-controls">
             <button class="jelly-btn btn-shop" id="btnFlipPastry" disabled>🔄 Перевернуть</button>
-            <button class="jelly-btn btn-green" id="btnFinishFry" disabled>✅ Снять на тарелку</button>
+            <span class="hint-pill">Клик — перевернуть • Перетащи на тарелку справа, чтобы снять!</span>
             <button class="jelly-btn btn-red btn-sm" id="btnTrashFry">🗑 Выбросить</button>
           </div>
         </div>
 
-        <!-- 3. СТАНЦИЯ НАПИТКОВ И ЛЬДА (DRINK & ICE STATION) -->
+        <!-- 3. СТАНЦИЯ НАПИТКОВ И ЛЬДА -->
         <div class="station-view" id="view-drink">
           <div class="station-toolbar" id="drinkPalette"></div>
           <div class="canvas-wrap">
@@ -101,7 +135,7 @@
           </div>
         </div>
 
-        <!-- 4. СТАНЦИЯ ПОСЫПКИ И СИРОПА (TOP STATION) -->
+        <!-- 4. СТАНЦИЯ ПОСЫПКИ И СИРОПА -->
         <div class="station-view" id="view-top">
           <div class="station-toolbar top-shelves" id="topPalette"></div>
           <div class="canvas-wrap">
@@ -115,7 +149,7 @@
 
       </section>
 
-      <!-- ПРАВАЯ ПАНЕЛЬ: ЧЕК ЗАКАЗА КАК У ПАПЫ ЛУИ -->
+      <!-- ПРАВАЯ ПАНЕЛЬ: ЧЕК ЗАКАЗА -->
       <aside class="ticket-panel glass-panel">
         <div class="ticket-rail"></div>
         <div class="ticket-paper" id="ticketPaper">
@@ -130,7 +164,7 @@
       </aside>
     </main>
 
-    <!-- НИЖНЯЯ ПАНЕЛЬ СТАНЦИЙ В СТИЛЕ ПАПЫ ЛУИ -->
+    <!-- НИЖНЯЯ ПАНЕЛЬ СТАНЦИЙ -->
     <footer class="papa-bottom-bar">
       <button class="station-tab tab-order active" data-station="order">
         <span class="tab-ico">🛎</span>
@@ -138,7 +172,7 @@
       </button>
       <button class="station-tab tab-fry" data-station="fry">
         <span class="tab-ico">🔥</span>
-        <span>ЖАРКА<small>Fry</small></span>
+        <span>ФРИТЮР<small>Fry</small></span>
       </button>
       <button class="station-tab tab-drink" data-station="drink">
         <span class="tab-ico">🧊</span>
@@ -155,7 +189,7 @@
   <div class="modal-backdrop" id="dayModal">
     <div class="modal-card glass-panel">
       <h2 id="dayModalTitle">🫧 Добро пожаловать в Aero Café!</h2>
-      <p id="dayModalSub">Принимайте заказы, жарьте выпечку, кидайте лёд и посыпайте десерты как в Папе Луи!</p>
+      <p id="dayModalSub">Принимайте заказы, готовьте свежую выпечку во фритюре, наливайте освежающие напитки со льдом и украшайте десерты!</p>
       <div class="day-stats hidden" id="dayStatsBox">
         <div>Заказов выполнено: <strong id="stServed">0</strong></div>
         <div>Средний рейтинг: <strong id="stAvg">0%</strong></div>
