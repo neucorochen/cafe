@@ -1,13 +1,14 @@
 const Storage = (() => {
-  const KEY = 'aero_cafe_save_v1';
+  const KEY = 'aero_cafe_papa_v2';
 
-  function getDefaultState() {
+  function defaults() {
     return {
       day: 1,
       money: 80,
-      unlockedMenu: GAME_DATA.menuItems
-        .filter(i => i.unlockedByDefault)
-        .map(i => i.id),
+      unlockedPastries: GAME_DATA.pastries.filter(x => x.unlockedByDefault).map(x => x.id),
+      unlockedDrinks: GAME_DATA.drinks.filter(x => x.unlockedByDefault).map(x => x.id),
+      unlockedSyrups: GAME_DATA.syrups.filter(x => x.unlockedByDefault).map(x => x.id),
+      unlockedSprinkles: GAME_DATA.sprinkles.filter(x => x.unlockedByDefault).map(x => x.id),
       upgrades: [],
       decor: []
     };
@@ -16,29 +17,20 @@ const Storage = (() => {
   function load() {
     try {
       const raw = localStorage.getItem(KEY);
-      if (!raw) return getDefaultState();
-      const parsed = JSON.parse(raw);
-      return { ...getDefaultState(), ...parsed };
+      if (!raw) return defaults();
+      return { ...defaults(), ...JSON.parse(raw) };
     } catch {
-      return getDefaultState();
+      return defaults();
     }
   }
 
-  function save(state) {
-    try {
-      localStorage.setItem(KEY, JSON.stringify({
-        day: state.day,
-        money: state.money,
-        unlockedMenu: state.unlockedMenu,
-        upgrades: state.upgrades,
-        decor: state.decor
-      }));
-    } catch (_) {}
+  function save(st) {
+    try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (_) {}
   }
 
   function reset() {
     localStorage.removeItem(KEY);
-    return getDefaultState();
+    return defaults();
   }
 
   return { load, save, reset };
