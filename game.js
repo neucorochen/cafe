@@ -6,7 +6,7 @@
     station: 'order',
     ordersTarget: 5,
     ordersDone: 0,
-    customer: null, // Текущий клиент (идут строго по одному!)
+    customer: null,
     orderTaken: false,
     showingResult: false,
     dayEarned: 0,
@@ -44,7 +44,6 @@
     drinkPalette: document.getElementById('drinkPalette'),
     topPalette: document.getElementById('topPalette'),
     btnFlipPastry: document.getElementById('btnFlipPastry'),
-    btnFinishFry: document.getElementById('btnFinishFry'),
     btnTrashFry: document.getElementById('btnTrashFry'),
     btnPourHold: document.getElementById('btnPourHold'),
     btnDropIce: document.getElementById('btnDropIce'),
@@ -145,15 +144,30 @@
 
   function renderDecor() {
     let html = '';
-    if (hasDecor('aquarium')) html += `<div class="decor-aquarium"><span>🐠</span><span>🐟</span></div>`;
-    if (hasDecor('plants')) html += `<div class="decor-plants">🪴</div>`;
-    if (hasDecor('orbs')) html += `<div class="decor-orbs">🫧✨</div>`;
-    if (hasDecor('chandelier')) html += `<div class="decor-chandelier"></div>`;
+    if (hasDecor('aquarium')) {
+      html += `
+        <div class="decor-aquarium-stand">
+          <div class="decor-aquarium"><span>🐠</span><span>🐟</span></div>
+          <div class="aquarium-cabinet"></div>
+        </div>`;
+    }
+    if (hasDecor('plants')) {
+      html += `<div class="decor-plants">🪴</div>`;
+    }
+    if (hasDecor('orbs')) {
+      html += `
+        <div class="decor-orbs">
+          <div class="decor-orb-hang"><span>🫧</span></div>
+          <div class="decor-orb-hang"><span>🫧</span></div>
+        </div>`;
+    }
+    if (hasDecor('chandelier')) {
+      html += `<div class="decor-chandelier"></div>`;
+    }
     el.decorLayer.innerHTML = html;
   }
 
   function renderPalettes() {
-    // 1. Палитра выпечки
     const pastries = GAME_DATA.pastries.filter(p => state.unlockedPastries.includes(p.id));
     el.fryPalette.innerHTML = pastries.map(p => `
       <button class="tool-chip" data-pastry="${p.id}">${p.icon} ${p.name}</button>
@@ -168,7 +182,6 @@
       };
     });
 
-    // 2. Палитра напитков
     const drinks = GAME_DATA.drinks.filter(d => state.unlockedDrinks.includes(d.id));
     el.drinkPalette.innerHTML = drinks.map(d => `
       <button class="tool-chip" data-drink="${d.id}">${d.icon} ${d.name}</button>
@@ -183,7 +196,6 @@
       };
     });
 
-    // 3. Полка сиропов и посыпок
     const syrups = GAME_DATA.syrups.filter(s => state.unlockedSyrups.includes(s.id));
     const sprinkles = GAME_DATA.sprinkles.filter(s => state.unlockedSprinkles.includes(s.id));
     el.topPalette.innerHTML =
@@ -213,12 +225,14 @@
   function updateStationButtons() {
     const ks = KitchenPhysics.getState();
     el.btnFlipPastry.disabled = !ks.fry.onGrill;
-    el.btnFinishFry.disabled = !ks.fry.onGrill;
     el.btnPourHold.disabled = !ks.drink.item;
     el.btnDropIce.disabled = !ks.drink.item;
   }
 
-  // --- КЛИЕНТЫ (СТРОГО ПО ОДНОМУ) ---
+  KitchenPhysics.setOnFryFinished(() => {
+    updateStationButtons();
+    showToast('✅ Выпечка на тарелке! Перейдите в «Посыпку».');
+  });
 
   function spawnNextCustomer() {
     if (run.ordersDone >= run.ordersTarget) {
@@ -235,7 +249,7 @@
     const order = {
       pastryId: pastries[Math.floor(Math.random() * pastries.length)].id,
       drinkId: drinks[Math.floor(Math.random() * drinks.length)].id,
-      iceCount: 2 + Math.floor(Math.random() * 4), // от 2 до 5 кубиков льда
+      iceCount: 2 + Math.floor(Math.random() * 4),
       syrupId: syrups[Math.floor(Math.random() * syrups.length)].id,
       sprinkleId: sprinkles[Math.floor(Math.random() * sprinkles.length)].id
     };
@@ -264,6 +278,7 @@
     el.buddyAvatar.innerHTML = createBuddySVG(palette, run.customer.num);
     el.buddyAvatar.classList.remove('angry');
     el.customerNameTag.textContent = palette.name;
+    el.customerNameTag.classList.remove('hidden');
     el.btnTakeOrder.classList.remove('hidden');
     el.btnServeOrder.classList.add('hidden');
     el.btnNextCustomer.classList.add('hidden');
@@ -288,7 +303,7 @@
     el.ticketNum.textContent = `#0${run.customer.num}`;
     el.ticketBody.innerHTML = `
       <div class="ticket-section">
-        <span class="ticket-section-title">1. Жарка</span>
+        <span class="ticket-section-title">1. Фритюр</span>
         <div>${pastry.icon} ${pastry.name}</div>
         <small>Обе стороны в зелёной зоне</small>
       </div>
@@ -323,7 +338,6 @@
     const waitScore = Math.round(Math.max(10, (run.customer.patience / run.customer.maxPatience) * 100));
     const avg = Math.round((waitScore + fryScore + drinkScore + topScore) / 4);
 
-    // Оплата + чаевые
     const pastry = GAME_DATA.pastries.find(x => x.id === run.customer.order.pastryId);
     const drink = GAME_DATA.drinks.find(x => x.id === run.customer.order.drinkId);
     const base = pastry.price + drink.price;
@@ -365,7 +379,7 @@
 
   function startDay() {
     run.active = true;
-    run.ordersTarget = 4 + state.day; // День 1 = 5 заказов, День 2 = 6 и т.д.
+    run.ordersTarget = 4 + state.day;
     run.ordersDone = 0;
     run.dayEarned = 0;
     run.dayTips = 0;
@@ -397,7 +411,6 @@
     updateHUD();
   }
 
-  // --- МАГАЗИН ---
   function renderShop() {
     el.shopMoney.textContent = state.money;
     let items = [];
@@ -414,7 +427,7 @@
           });
         });
       };
-      addList(GAME_DATA.pastries, state.unlockedPastries, 'Выпечка для жарки');
+      addList(GAME_DATA.pastries, state.unlockedPastries, 'Выпечка для фритюра');
       addList(GAME_DATA.drinks, state.unlockedDrinks, 'Напиток в бар');
       addList(GAME_DATA.syrups, state.unlockedSyrups, 'Сироп для поливки');
       addList(GAME_DATA.sprinkles, state.unlockedSprinkles, 'Посыпка');
@@ -466,23 +479,17 @@
     });
   }
 
-  // --- СОБЫТИЯ ---
   document.querySelectorAll('.station-tab').forEach(tab => {
     tab.onclick = () => switchStation(tab.dataset.station);
   });
 
   el.btnTakeOrder.onclick = takeOrder;
   el.btnServeOrder.onclick = serveOrder;
-  el.btnNextCustomer.onclick = () => {
-    AudioFX.click();
-    spawnNextCustomer();
-  };
+  el.btnNextCustomer.onclick = () => { AudioFX.click(); spawnNextCustomer(); };
 
   el.btnFlipPastry.onclick = () => KitchenPhysics.flipPastry();
-  el.btnFinishFry.onclick = () => { KitchenPhysics.finishFry(); updateStationButtons(); showToast('Выпечка на тарелке!'); };
   el.btnTrashFry.onclick = () => { KitchenPhysics.trashFry(); updateStationButtons(); AudioFX.click(); };
 
-  // Удержание кнопки налива (мышь + тач)
   el.btnPourHold.addEventListener('pointerdown', e => {
     e.preventDefault();
     KitchenPhysics.setPouring(true);
@@ -499,11 +506,7 @@
     }
   };
   el.btnTrashDrink.onclick = () => { KitchenPhysics.trashDrink(); updateStationButtons(); AudioFX.click(); };
-
-  el.btnGoServe.onclick = () => {
-    switchStation('order');
-    showToast('Нажмите «Отдать заказ» на стойке!');
-  };
+  el.btnGoServe.onclick = () => { switchStation('order'); showToast('Нажмите «Отдать заказ» на стойке!'); };
 
   el.btnStartDay.onclick = () => { AudioFX.click(); startDay(); };
   const openShop = () => { AudioFX.click(); renderShop(); el.shopModal.classList.remove('hidden'); };
@@ -533,7 +536,6 @@
     renderShop();
   };
 
-  // --- ИГРОВОЙ ЦИКЛ ---
   function tick(now) {
     const dt = Math.min(0.05, (now - lastFrame) / 1000);
     lastFrame = now;
