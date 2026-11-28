@@ -1,5 +1,5 @@
 const Storage = (() => {
-  const KEY = 'aero_cafe_papa_v2';
+  const KEY = 'aero_cafe_papa_v3';
 
   function defaults() {
     return {
@@ -7,6 +7,7 @@ const Storage = (() => {
       money: 80,
       unlockedPastries: GAME_DATA.pastries.filter(x => x.unlockedByDefault).map(x => x.id),
       unlockedDrinks: GAME_DATA.drinks.filter(x => x.unlockedByDefault).map(x => x.id),
+      unlockedGlazes: GAME_DATA.glazes.filter(x => x.unlockedByDefault).map(x => x.id),
       unlockedSyrups: GAME_DATA.syrups.filter(x => x.unlockedByDefault).map(x => x.id),
       unlockedSprinkles: GAME_DATA.sprinkles.filter(x => x.unlockedByDefault).map(x => x.id),
       upgrades: [],
