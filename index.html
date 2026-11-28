@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Aero Café — Frutiger Aero Кафе</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Анимированный фон Frutiger Aero -->
+  <div class="aero-bg">
+    <div class="sun-glow"></div>
+    <div class="bg-bubbles" id="bgBubbles"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Верхняя стеклянная панель -->
+    <header class="hud glass-panel">
+      <div class="hud-left">
+        <div class="brand">🫧 Aero Café</div>
+        <div class="stat-pill">День <span id="hudDay">1</span></div>
+        <div class="stat-pill timer-pill">⏱ <span id="hudTimer">01:05</span></div>
+      </div>
+      <div class="hud-right">
+        <div class="stat-pill money-pill">💧 <span id="hudMoney">0</span> ₽</div>
+        <button class="jelly-btn btn-shop" id="btnOpenShop">🛍 Магазин</button>
+        <button class="jelly-btn btn-icon" id="btnSound" title="Звук">🔊</button>
+      </div>
+    </header>
+
+    <!-- ЗАЛ КАФЕ (клиенты и декор) -->
+    <section class="cafe-hall glass-panel" id="cafeHall">
+      <!-- Слой декора, который появляется после покупки -->
+      <div class="decor-layer" id="decorLayer"></div>
+
+      <div class="hall-status" id="hallStatus">Нажмите «Начать день», чтобы открыть кафе!</div>
+
+      <!-- Стойка с клиентами (до 3 одновременно) -->
+      <div class="customers-row" id="customersRow"></div>
+
+      <!-- Стеклянная барная стойка -->
+      <div class="counter-bar"></div>
+    </section>
+
+    <!-- КУХНЯ И ПОДНОС -->
+    <section class="kitchen-grid">
+      <!-- Станция напитков -->
+      <div class="station glass-panel" id="drinkStation">
+        <div class="station-header">
+          <span>🥤 Бар напитков</span>
+          <span class="station-badge" id="drinkSpeedBadge">Обычный</span>
+        </div>
+        <div class="items-grid" id="drinkMenuGrid"></div>
+
+        <div class="prep-box">
+          <div class="prep-preview" id="drinkPreview">Выберите напиток</div>
+          <div class="progress-track">
+            <div class="progress-fill aqua-fill" id="drinkProgress"></div>
+          </div>
+          <div class="toppings-row" id="drinkToppings"></div>
+          <div class="prep-actions">
+            <button class="jelly-btn btn-green" id="btnDrinkToTray" disabled>На поднос</button>
+            <button class="jelly-btn btn-red btn-sm" id="btnDrinkClear">✕</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Станция еды -->
+      <div class="station glass-panel" id="foodStation">
+        <div class="station-header">
+          <span>🍰 Кухня и печь</span>
+          <span class="station-badge" id="foodSpeedBadge">Обычная</span>
+        </div>
+        <div class="items-grid" id="foodMenuGrid"></div>
+
+        <div class="prep-box">
+          <div class="prep-preview" id="foodPreview">Выберите блюдо</div>
+          <div class="progress-track">
+            <div class="progress-fill orange-fill" id="foodProgress"></div>
+          </div>
+          <div class="toppings-row" id="foodToppings"></div>
+          <div class="prep-actions">
+            <button class="jelly-btn btn-green" id="btnFoodToTray" disabled>На поднос</button>
+            <button class="jelly-btn btn-red btn-sm" id="btnFoodClear">✕</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Поднос -->
+      <div class="station glass-panel tray-station">
+        <div class="station-header">
+          <span>🍽 Поднос (<span id="trayCount">0</span>/3)</span>
+          <button class="jelly-btn btn-red btn-sm" id="btnClearTray">Очистить</button>
+        </div>
+        <div class="tray-slots" id="traySlots">
+          <div class="tray-empty">Соберите заказ и нажмите на клиента</div>
+        </div>
+        <div class="tray-footer">
+          <button class="jelly-btn btn-primary btn-serve" id="btnServeSelected" disabled>
+            ✨ Отдать выбранному клиенту
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- МОДАЛКА: СТАРТ / ИТОГИ ДНЯ -->
+  <div class="modal-backdrop" id="dayModal">
+    <div class="modal-card glass-panel">
+      <h2 id="dayModalTitle">🫧 Добро пожаловать в Aero Café!</h2>
+      <p id="dayModalSubtitle">Готовьте глянцевые напитки и десерты, следите за терпением клиентов и развивайте своё кафе.</p>
+      <div class="day-stats" id="dayStatsBox" style="display:none;">
+        <div>Обслужено клиентов: <strong id="statServed">0</strong></div>
+        <div>Ушли недовольными: <strong id="statLost">0</strong></div>
+        <div>Выручка за день: <strong id="statEarned">0 ₽</strong></div>
+        <div>Чаевые: <strong id="statTips">0 ₽</strong></div>
+      </div>
+      <div class="modal-actions">
+        <button class="jelly-btn btn-shop" id="btnModalShop">🛍 В магазин</button>
+        <button class="jelly-btn btn-green" id="btnStartDay">▶ Начать день</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: МАГАЗИН -->
+  <div class="modal-backdrop hidden" id="shopModal">
+    <div class="modal-card glass-panel shop-modal-card">
+      <div class="shop-header">
+        <h2>🛍 Магазин Aero Café</h2>
+        <div class="stat-pill money-pill">💧 <span id="shopMoney">0</span> ₽</div>
+        <button class="jelly-btn btn-red btn-sm" id="btnCloseShop">✕</button>
+      </div>
+
+      <div class="shop-tabs">
+        <button class="jelly-btn shop-tab active" data-tab="menu">🍽 Новое меню</button>
+        <button class="jelly-btn shop-tab" data-tab="upgrades">⚙️ Автоматизация</button>
+        <button class="jelly-btn shop-tab" data-tab="decor">🐠 Декор зала</button>
+      </div>
+
+      <div class="shop-list" id="shopList"></div>
+
+      <div class="shop-footer">
+        <button class="jelly-btn btn-red btn-sm" id="btnResetProgress">Сбросить прогресс</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Всплывающие уведомления -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="data.js"></script>
+  <script src="audio.js"></script>
+  <script src="storage.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
