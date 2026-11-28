@@ -285,12 +285,34 @@ canvas { width: 100%; max-width: 760px; height: auto; border-radius: 14px; borde
 .toast-container { position: fixed; top: 66px; right: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 50; pointer-events: none; }
 .toast { background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(215,248,255,0.96)); border: 2px solid #fff; border-radius: 14px; padding: 9px 14px; font-weight: 800; font-size: 13px; box-shadow: 0 8px 18px rgba(10, 88, 138, 0.25); }
 
-/* НИЖНЯЯ ПАНЕЛЬ СТАНЦИЙ (5 ВКЛАДОК) */
+.orb-red { background: linear-gradient(180deg, #ff7e6b, #d92b1c); }
+
+/* Графический чек */
+.ticket-visual-block {
+  background: rgba(255,255,255,0.92);
+  border: 2px solid #cbeeff;
+  border-radius: 12px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.ticket-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* НИЖНЯЯ ПАНЕЛЬ СТАНЦИЙ (6 ВКЛАДОК) */
 .papa-bottom-bar {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 8px;
-  padding: 10px 12px;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 7px;
+  padding: 9px 10px;
   border-radius: 20px;
   border: 2px solid rgba(255,255,255,0.85);
   background: repeating-conic-gradient(rgba(255,255,255,0.16) 0% 25%, transparent 0% 50%) 0 0 / 20px 20px, linear-gradient(180deg, #0d5c94 0%, #073961 100%);
@@ -301,26 +323,33 @@ canvas { width: 100%; max-width: 760px; height: auto; border-radius: 14px; borde
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 9px 10px;
+  gap: 5px;
+  padding: 8px 6px;
   border-radius: 999px;
   border: 2px solid rgba(255,255,255,0.88);
   color: #fff;
   font-family: inherit;
   font-weight: 900;
-  font-size: 13px;
+  font-size: 12px;
   cursor: pointer;
   text-shadow: 0 1px 3px rgba(0,0,0,0.45);
   box-shadow: 0 4px 10px rgba(0,0,0,0.3), inset 0 3px 4px rgba(255,255,255,0.65);
   transition: transform 0.15s cubic-bezier(.34,1.56,.64,1);
   opacity: 0.78;
 }
-.station-tab small { display: block; font-size: 10px; opacity: 0.9; }
-.station-tab .tab-ico { font-size: 20px; }
+.station-tab small { display: block; font-size: 9px; opacity: 0.9; }
+.station-tab .tab-ico { font-size: 18px; }
 .station-tab.active { opacity: 1; transform: translateY(-3px) scale(1.04); box-shadow: 0 0 16px rgba(255,255,255,0.75), inset 0 3px 5px rgba(255,255,255,0.8); }
 
 .tab-order { background: linear-gradient(180deg, #98f55b, #2fb51d 55%, #4ed638); }
 .tab-fry { background: linear-gradient(180deg, #ffbd4a, #e86b0c 55%, #ff9d2e); }
+.tab-burger { background: linear-gradient(180deg, #ff7b6b, #d62d1c 55%, #ff5c4a); }
 .tab-glaze { background: linear-gradient(180deg, #ff7eb3, #e6296e 55%, #ff5c97); }
+.tab-top { background: linear-gradient(180deg, #df8cff, #9634e6 55%, #bf66ff); }
+.tab-drink { background: linear-gradient(180deg, #6beaff, #0e90e6 55%, #3dc8ff); }
+
+@media (max-width: 860px) {
+  .papa-bottom-bar { grid-template-columns: repeat(3, 1fr); }
+}
 .tab-top { background: linear-gradient(180deg, #df8cff, #9634e6 55%, #bf66ff); }
 .tab-drink { background: linear-gradient(180deg, #6beaff, #0e90e6 55%, #3dc8ff); }
