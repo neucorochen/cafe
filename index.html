@@ -39,36 +39,17 @@
             <div class="wall-back">
               <div class="wall-wainscot"></div>
               <div class="cafe-window win-left">
-                <div class="win-sky"></div>
-                <div class="win-cloud c1"></div>
-                <div class="win-hills"></div>
-                <div class="win-gloss"></div>
+                <div class="win-sky"></div><div class="win-cloud c1"></div><div class="win-hills"></div><div class="win-gloss"></div>
               </div>
               <div class="cafe-doors">
                 <div class="door-sign">OPEN</div>
-                <div class="door-pane">
-                  <div class="win-sky"></div>
-                  <div class="win-hills"></div>
-                  <div class="win-gloss"></div>
-                  <div class="door-handle"></div>
-                </div>
-                <div class="door-pane">
-                  <div class="win-sky"></div>
-                  <div class="win-hills"></div>
-                  <div class="win-gloss"></div>
-                  <div class="door-handle"></div>
-                </div>
+                <div class="door-pane"><div class="win-sky"></div><div class="win-hills"></div><div class="win-gloss"></div><div class="door-handle"></div></div>
+                <div class="door-pane"><div class="win-sky"></div><div class="win-hills"></div><div class="win-gloss"></div><div class="door-handle"></div></div>
               </div>
               <div class="cafe-window win-right">
-                <div class="win-sky"></div>
-                <div class="win-cloud c2"></div>
-                <div class="win-hills"></div>
-                <div class="win-gloss"></div>
+                <div class="win-sky"></div><div class="win-cloud c2"></div><div class="win-hills"></div><div class="win-gloss"></div>
               </div>
-              <div class="wall-menu-board">
-                <span>AERO CAFÉ</span>
-                <small>🍩 🧇 🫧 🍓</small>
-              </div>
+              <div class="wall-menu-board"><span>AERO CAFÉ</span><small>🍩 🍔 🍟 🍤</small></div>
             </div>
             <div class="cafe-floor"></div>
           </div>
@@ -79,9 +60,7 @@
             <div class="waiting-banner" id="waitingBanner">Нажмите «Начать день», чтобы открыть кафе!</div>
             <div class="active-customer hidden" id="activeCustomer">
               <div class="customer-speech hidden" id="customerSpeech">Привет! Прими мой заказ!</div>
-              <div class="patience-bar-wrap">
-                <div class="patience-bar-fill" id="patienceFill"></div>
-              </div>
+              <div class="patience-bar-wrap"><div class="patience-bar-fill" id="patienceFill"></div></div>
               <div class="buddy-avatar" id="buddyAvatar"></div>
             </div>
           </div>
@@ -89,8 +68,8 @@
           <div class="score-bubbles hidden" id="scoreBubbles">
             <div class="score-orb orb-green"><span id="scWait">100%</span><small>Ждал</small></div>
             <div class="score-orb orb-orange"><span id="scFry">100%</span><small>Фритюр</small></div>
+            <div class="score-orb orb-red"><span id="scBurger">100%</span><small>Бургер</small></div>
             <div class="score-orb orb-aqua"><span id="scDrink">100%</span><small>Бар/Лёд</small></div>
-            <div class="score-orb orb-purple"><span id="scTop">100%</span><small>Декор</small></div>
           </div>
 
           <div class="order-counter">
@@ -107,44 +86,45 @@
           </div>
         </div>
 
-        <!-- 2. СТАНЦИЯ ФРИТЮРА -->
+        <!-- 2. ФРИТЮР (ВЫПЕЧКА, ФРИ, КРЕВЕТКИ) -->
         <div class="station-view" id="view-fry">
-          <div class="canvas-wrap">
-            <canvas id="fryCanvas" width="760" height="440"></canvas>
-          </div>
+          <div class="canvas-wrap"><canvas id="fryCanvas" width="760" height="440"></canvas></div>
           <div class="station-controls">
             <span class="hint-pill">Тяни заготовку во фритюр • Клик — перевернуть • Перетащи на тарелку</span>
             <button class="jelly-btn btn-red btn-sm" id="btnTrashFry">🗑 Выбросить</button>
           </div>
         </div>
 
-        <!-- 3. СТАНЦИЯ ГЛАЗУРИ (ОТДЕЛЬНАЯ ВКЛАДКА С АНИМАЦИЕЙ) -->
-        <div class="station-view" id="view-glaze">
-          <div class="canvas-wrap">
-            <canvas id="glazeCanvas" width="760" height="440"></canvas>
-          </div>
+        <!-- 3. ГРИЛЬ И БУРГЕРЫ (ПЛИТА СО СКОВОРОДКОЙ) -->
+        <div class="station-view" id="view-burger">
+          <div class="canvas-wrap"><canvas id="burgerCanvas" width="760" height="440"></canvas></div>
           <div class="station-controls">
-            <span class="hint-pill">Нажми на любую миску с глазурью, чтобы красиво обмакнуть выпечку!</span>
+            <span class="hint-pill">Жарь котлеты/бекон на сковороде и перетаскивай на бургер • Кликай сыр, соусы и верхнюю булку в нужном порядке!</span>
+            <button class="jelly-btn btn-red btn-sm" id="btnTrashBurger">🗑 Выбросить бургер</button>
+          </div>
+        </div>
+
+        <!-- 4. ГЛАЗУРЬ -->
+        <div class="station-view" id="view-glaze">
+          <div class="canvas-wrap"><canvas id="glazeCanvas" width="760" height="440"></canvas></div>
+          <div class="station-controls">
+            <span class="hint-pill">Перетащи выпечку в миску с глазурью, чтобы обмакнуть</span>
             <button class="jelly-btn btn-primary btn-sm" id="btnToTopStation">➡ К посыпке</button>
           </div>
         </div>
 
-        <!-- 4. СТАНЦИЯ ПОСЫПКИ И СИРОПА -->
+        <!-- 5. ПОСЫПКА И СИРОП -->
         <div class="station-view" id="view-top">
-          <div class="canvas-wrap">
-            <canvas id="topCanvas" width="760" height="440"></canvas>
-          </div>
+          <div class="canvas-wrap"><canvas id="topCanvas" width="760" height="440"></canvas></div>
           <div class="station-controls">
             <span class="hint-pill">Выбери бутылочку или посыпку на полке и зажми над выпечкой</span>
-            <button class="jelly-btn btn-green btn-sm" id="btnGoServe">✨ Готово — в зал!</button>
+            <button class="jelly-btn btn-red btn-sm" id="btnTrashTop">🗑 Выбросить выпечку</button>
           </div>
         </div>
 
-        <!-- 5. СТАНЦИЯ БАРА И ЛЬДА -->
+        <!-- 6. БАР И ЛЁД -->
         <div class="station-view" id="view-drink">
-          <div class="canvas-wrap">
-            <canvas id="drinkCanvas" width="760" height="440"></canvas>
-          </div>
+          <div class="canvas-wrap"><canvas id="drinkCanvas" width="760" height="440"></canvas></div>
           <div class="station-controls">
             <span class="hint-pill">Поставь стакан под нужный краник и зажми кнопку на нём</span>
             <button class="jelly-btn btn-red btn-sm" id="btnTrashDrink">🗑 Вылить</button>
@@ -153,7 +133,7 @@
 
       </section>
 
-      <!-- ЧЕК ЗАКАЗА -->
+      <!-- ГРАФИЧЕСКИЙ ЧЕК ЗАКАЗА -->
       <aside class="ticket-panel glass-panel">
         <div class="ticket-rail"></div>
         <div class="ticket-paper" id="ticketPaper">
@@ -168,36 +148,22 @@
       </aside>
     </main>
 
-    <!-- НИЖНЯЯ ПАНЕЛЬ СТАНЦИЙ (5 ВКЛАДОК) -->
+    <!-- НИЖНЯЯ ПАНЕЛЬ СТАНЦИЙ (6 ВКЛАДОК) -->
     <footer class="papa-bottom-bar">
-      <button class="station-tab tab-order active" data-station="order">
-        <span class="tab-ico">🛎</span>
-        <span>ЗАЛ<small>Order</small></span>
-      </button>
-      <button class="station-tab tab-fry" data-station="fry">
-        <span class="tab-ico">🔥</span>
-        <span>ФРИТЮР<small>Fry</small></span>
-      </button>
-      <button class="station-tab tab-glaze" data-station="glaze">
-        <span class="tab-ico">🥣</span>
-        <span>ГЛАЗУРЬ<small>Dip</small></span>
-      </button>
-      <button class="station-tab tab-top" data-station="top">
-        <span class="tab-ico">✨</span>
-        <span>ПОСЫПКА<small>Top</small></span>
-      </button>
-      <button class="station-tab tab-drink" data-station="drink">
-        <span class="tab-ico">🧊</span>
-        <span>БАР<small>Drink</small></span>
-      </button>
+      <button class="station-tab tab-order active" data-station="order"><span class="tab-ico">🛎</span><span>ЗАЛ<small>Order</small></span></button>
+      <button class="station-tab tab-fry" data-station="fry"><span class="tab-ico">🔥</span><span>ФРИТЮР<small>Fry</small></span></button>
+      <button class="station-tab tab-burger" data-station="burger"><span class="tab-ico">🍔</span><span>БУРГЕР<small>Grill</small></span></button>
+      <button class="station-tab tab-glaze" data-station="glaze"><span class="tab-ico">🥣</span><span>ГЛАЗУРЬ<small>Dip</small></span></button>
+      <button class="station-tab tab-top" data-station="top"><span class="tab-ico">✨</span><span>ПОСЫПКА<small>Top</small></span></button>
+      <button class="station-tab tab-drink" data-station="drink"><span class="tab-ico">🧊</span><span>БАР<small>Drink</small></span></button>
     </footer>
   </div>
 
-  <!-- МОДАЛКА СТАРТА / ИТОГОВ ДНЯ -->
+  <!-- МОДАЛКИ -->
   <div class="modal-backdrop" id="dayModal">
     <div class="modal-card glass-panel">
       <h2 id="dayModalTitle">🫧 Добро пожаловать в Aero Café!</h2>
-      <p id="dayModalSub">Принимайте заказы, жарьте выпечку во фритюре, макайте в глазурь, украшайте посыпкой и наливайте напитки со льдом!</p>
+      <p id="dayModalSub">Жарьте выпечку, картошку фри, креветки и сочные бургеры на сковороде, наливайте напитки со льдом и украшайте десерты!</p>
       <div class="day-stats hidden" id="dayStatsBox">
         <div>Заказов выполнено: <strong id="stServed">0</strong></div>
         <div>Средний рейтинг: <strong id="stAvg">0%</strong></div>
@@ -211,7 +177,6 @@
     </div>
   </div>
 
-  <!-- МОДАЛКА МАГАЗИНА -->
   <div class="modal-backdrop hidden" id="shopModal">
     <div class="modal-card glass-panel shop-card">
       <div class="shop-top">
