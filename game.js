@@ -43,6 +43,7 @@
     burgerSauces: GAME_DATA.burgerSauces.filter(bs => state.unlockedBurgerSauces.includes(bs.id)),
     orderTaken: run.orderTaken,
     showHints: state.day === 1 && run.ordersDone === 0
+    currentOrder: run.customer ? run.customer.order : null
   }));
 
   KitchenPhysics.setOnFryFinished(pastry => {
@@ -185,6 +186,22 @@
     const bSauces = GAME_DATA.burgerSauces.filter(bs => state.unlockedBurgerSauces.includes(bs.id));
 
     const palette = GAME_DATA.buddyPalettes[Math.floor(Math.random() * GAME_DATA.buddyPalettes.length)];
+
+    const isTut = state.day === 1 && run.ordersDone === 0;
+    let order;
+    if (isTut) {
+      order = {
+        pastryId: 'donut',
+        glazeId: 'strawberry_glaze',
+        syrupId: 'vanilla',
+        sprinkleId: 'rainbow',
+        burgerLayers: null,
+        drinkId: 'aqua_soda',
+        iceCount: 2
+      };
+    } else {
+      // ... ваш существующий код генерации случайного order ...
+    }
 
     const wantsPastry = Math.random() < 0.65;
     const wantsBurger = !wantsPastry || Math.random() < 0.55;
@@ -398,6 +415,10 @@
     KitchenPhysics.renderAll();
     requestAnimationFrame(tick);
   }
+
+const tutBanner = document.createElement('div');
+  tutBanner.className = 'tutorial-banner hidden';
+  document.querySelector('.stage-container').appendChild(tutBanner);
 
   initBubbles(); renderDecor(); updateHUD(); requestAnimationFrame(tick);
 })();
