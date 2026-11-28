@@ -3,157 +3,198 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Aero Café — Frutiger Aero Кафе</title>
+  <title>Aero Café — Papa's Frutiger Aero</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- Анимированный фон Frutiger Aero -->
   <div class="aero-bg">
     <div class="sun-glow"></div>
     <div class="bg-bubbles" id="bgBubbles"></div>
   </div>
 
-  <div class="app-shell">
-    <!-- Верхняя стеклянная панель -->
-    <header class="hud glass-panel">
-      <div class="hud-left">
-        <div class="brand">🫧 Aero Café</div>
-        <div class="stat-pill">День <span id="hudDay">1</span></div>
-        <div class="stat-pill timer-pill">⏱ <span id="hudTimer">01:05</span></div>
+  <div class="game-frame">
+    <!-- ВЕРХНЯЯ ПАНЕЛЬ -->
+    <header class="top-hud glass-panel">
+      <div class="hud-group">
+        <span class="brand">🫧 Aero Café</span>
+        <span class="pill">День <strong id="hudDay">1</strong></span>
+        <span class="pill orders-pill">📋 Заказы: <strong id="hudOrders">0 / 5</strong></span>
       </div>
-      <div class="hud-right">
-        <div class="stat-pill money-pill">💧 <span id="hudMoney">0</span> ₽</div>
+      <div class="hud-group">
+        <span class="pill money-pill">💧 <strong id="hudMoney">0</strong> ₽</span>
         <button class="jelly-btn btn-shop" id="btnOpenShop">🛍 Магазин</button>
-        <button class="jelly-btn btn-icon" id="btnSound" title="Звук">🔊</button>
+        <button class="jelly-btn btn-icon" id="btnSound">🔊</button>
       </div>
     </header>
 
-    <!-- ЗАЛ КАФЕ (клиенты и декор) -->
-    <section class="cafe-hall glass-panel" id="cafeHall">
-      <!-- Слой декора, который появляется после покупки -->
-      <div class="decor-layer" id="decorLayer"></div>
+    <!-- ОСНОВНАЯ ОБЛАСТЬ (СТАНЦИЯ + ЧЕК СПРАВА) -->
+    <main class="workspace">
+      <!-- ЛЕВАЯ/ЦЕНТРАЛЬНАЯ ЧАСТЬ: 4 СТАНЦИИ -->
+      <section class="stage-container glass-panel">
 
-      <div class="hall-status" id="hallStatus">Нажмите «Начать день», чтобы открыть кафе!</div>
+        <!-- 1. ЗАЛ / КАССА (ORDER STATION) -->
+        <div class="station-view active" id="view-order">
+          <div class="decor-layer" id="decorLayer"></div>
 
-      <!-- Стойка с клиентами (до 3 одновременно) -->
-      <div class="customers-row" id="customersRow"></div>
+          <div class="customer-stage" id="customerStage">
+            <div class="waiting-banner" id="waitingBanner">Нажмите «Начать день», чтобы открыть кафе!</div>
 
-      <!-- Стеклянная барная стойка -->
-      <div class="counter-bar"></div>
-    </section>
-
-    <!-- КУХНЯ И ПОДНОС -->
-    <section class="kitchen-grid">
-      <!-- Станция напитков -->
-      <div class="station glass-panel" id="drinkStation">
-        <div class="station-header">
-          <span>🥤 Бар напитков</span>
-          <span class="station-badge" id="drinkSpeedBadge">Обычный</span>
-        </div>
-        <div class="items-grid" id="drinkMenuGrid"></div>
-
-        <div class="prep-box">
-          <div class="prep-preview" id="drinkPreview">Выберите напиток</div>
-          <div class="progress-track">
-            <div class="progress-fill aqua-fill" id="drinkProgress"></div>
+            <!-- Текущий клиент (идут строго по одному) -->
+            <div class="active-customer hidden" id="activeCustomer">
+              <div class="customer-speech hidden" id="customerSpeech">Привет! Прими мой заказ!</div>
+              <div class="buddy-avatar" id="buddyAvatar"></div>
+              <div class="customer-name-tag" id="customerNameTag">Аква</div>
+              <div class="patience-bar-wrap">
+                <div class="patience-bar-fill" id="patienceFill"></div>
+              </div>
+            </div>
           </div>
-          <div class="toppings-row" id="drinkToppings"></div>
-          <div class="prep-actions">
-            <button class="jelly-btn btn-green" id="btnDrinkToTray" disabled>На поднос</button>
-            <button class="jelly-btn btn-red btn-sm" id="btnDrinkClear">✕</button>
-          </div>
-        </div>
-      </div>
 
-      <!-- Станция еды -->
-      <div class="station glass-panel" id="foodStation">
-        <div class="station-header">
-          <span>🍰 Кухня и печь</span>
-          <span class="station-badge" id="foodSpeedBadge">Обычная</span>
-        </div>
-        <div class="items-grid" id="foodMenuGrid"></div>
-
-        <div class="prep-box">
-          <div class="prep-preview" id="foodPreview">Выберите блюдо</div>
-          <div class="progress-track">
-            <div class="progress-fill orange-fill" id="foodProgress"></div>
+          <!-- Всплывающие пузыри оценки как у Папы Луи -->
+          <div class="score-bubbles hidden" id="scoreBubbles">
+            <div class="score-orb orb-green"><span id="scWait">100%</span><small>Ждал</small></div>
+            <div class="score-orb orb-orange"><span id="scFry">100%</span><small>Жарка</small></div>
+            <div class="score-orb orb-aqua"><span id="scDrink">100%</span><small>Лёд/Бар</small></div>
+            <div class="score-orb orb-purple"><span id="scTop">100%</span><small>Посыпка</small></div>
           </div>
-          <div class="toppings-row" id="foodToppings"></div>
-          <div class="prep-actions">
-            <button class="jelly-btn btn-green" id="btnFoodToTray" disabled>На поднос</button>
-            <button class="jelly-btn btn-red btn-sm" id="btnFoodClear">✕</button>
+
+          <!-- Зелёная глянцевая стойка + стеклянная банка Tips -->
+          <div class="order-counter">
+            <div class="counter-actions">
+              <button class="jelly-btn btn-green btn-lg hidden" id="btnTakeOrder">📝 Принять заказ</button>
+              <button class="jelly-btn btn-primary btn-lg hidden" id="btnServeOrder">✨ Отдать заказ</button>
+              <button class="jelly-btn btn-green btn-lg hidden" id="btnNextCustomer">➡ Следующий клиент</button>
+            </div>
+            <div class="tips-jar" title="Чаевые за день">
+              <div class="tips-coins" id="tipsCoins"></div>
+              <div class="tips-label">Tips<br><span id="tipsJarSum">0 ₽</span></div>
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- Поднос -->
-      <div class="station glass-panel tray-station">
-        <div class="station-header">
-          <span>🍽 Поднос (<span id="trayCount">0</span>/3)</span>
-          <button class="jelly-btn btn-red btn-sm" id="btnClearTray">Очистить</button>
+        <!-- 2. СТАНЦИЯ ЖАРКИ (FRY STATION) -->
+        <div class="station-view" id="view-fry">
+          <div class="station-toolbar" id="fryPalette"></div>
+          <div class="canvas-wrap">
+            <canvas id="fryCanvas" width="760" height="390"></canvas>
+          </div>
+          <div class="station-controls">
+            <button class="jelly-btn btn-shop" id="btnFlipPastry" disabled>🔄 Перевернуть</button>
+            <button class="jelly-btn btn-green" id="btnFinishFry" disabled>✅ Снять на тарелку</button>
+            <button class="jelly-btn btn-red btn-sm" id="btnTrashFry">🗑 Выбросить</button>
+          </div>
         </div>
-        <div class="tray-slots" id="traySlots">
-          <div class="tray-empty">Соберите заказ и нажмите на клиента</div>
+
+        <!-- 3. СТАНЦИЯ НАПИТКОВ И ЛЬДА (DRINK & ICE STATION) -->
+        <div class="station-view" id="view-drink">
+          <div class="station-toolbar" id="drinkPalette"></div>
+          <div class="canvas-wrap">
+            <canvas id="drinkCanvas" width="760" height="390"></canvas>
+          </div>
+          <div class="station-controls">
+            <button class="jelly-btn btn-primary" id="btnPourHold" disabled>💧 Держи, чтобы налить</button>
+            <button class="jelly-btn btn-aqua" id="btnDropIce" disabled>🧊 Кинуть кубик льда</button>
+            <button class="jelly-btn btn-red btn-sm" id="btnTrashDrink">🗑 Вылить</button>
+          </div>
         </div>
-        <div class="tray-footer">
-          <button class="jelly-btn btn-primary btn-serve" id="btnServeSelected" disabled>
-            ✨ Отдать выбранному клиенту
-          </button>
+
+        <!-- 4. СТАНЦИЯ ПОСЫПКИ И СИРОПА (TOP STATION) -->
+        <div class="station-view" id="view-top">
+          <div class="station-toolbar top-shelves" id="topPalette"></div>
+          <div class="canvas-wrap">
+            <canvas id="topCanvas" width="760" height="390"></canvas>
+          </div>
+          <div class="station-controls">
+            <span class="hint-pill">Водите и зажимайте над выпечкой, чтобы поливать и посыпать!</span>
+            <button class="jelly-btn btn-green" id="btnGoServe">✨ Готово — в зал!</button>
+          </div>
         </div>
-      </div>
-    </section>
+
+      </section>
+
+      <!-- ПРАВАЯ ПАНЕЛЬ: ЧЕК ЗАКАЗА КАК У ПАПЫ ЛУИ -->
+      <aside class="ticket-panel glass-panel">
+        <div class="ticket-rail"></div>
+        <div class="ticket-paper" id="ticketPaper">
+          <div class="ticket-header">
+            <span>ЧЕК</span>
+            <strong id="ticketNum">#00</strong>
+          </div>
+          <div class="ticket-body" id="ticketBody">
+            <div class="ticket-empty">Примите заказ у клиента в зале</div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- НИЖНЯЯ ПАНЕЛЬ СТАНЦИЙ В СТИЛЕ ПАПЫ ЛУИ -->
+    <footer class="papa-bottom-bar">
+      <button class="station-tab tab-order active" data-station="order">
+        <span class="tab-ico">🛎</span>
+        <span>ЗАЛ<small>Order</small></span>
+      </button>
+      <button class="station-tab tab-fry" data-station="fry">
+        <span class="tab-ico">🔥</span>
+        <span>ЖАРКА<small>Fry</small></span>
+      </button>
+      <button class="station-tab tab-drink" data-station="drink">
+        <span class="tab-ico">🧊</span>
+        <span>БАР И ЛЁД<small>Drink</small></span>
+      </button>
+      <button class="station-tab tab-top" data-station="top">
+        <span class="tab-ico">✨</span>
+        <span>ПОСЫПКА<small>Top</small></span>
+      </button>
+    </footer>
   </div>
 
-  <!-- МОДАЛКА: СТАРТ / ИТОГИ ДНЯ -->
+  <!-- МОДАЛКА СТАРТА / ИТОГОВ ДНЯ -->
   <div class="modal-backdrop" id="dayModal">
     <div class="modal-card glass-panel">
       <h2 id="dayModalTitle">🫧 Добро пожаловать в Aero Café!</h2>
-      <p id="dayModalSubtitle">Готовьте глянцевые напитки и десерты, следите за терпением клиентов и развивайте своё кафе.</p>
-      <div class="day-stats" id="dayStatsBox" style="display:none;">
-        <div>Обслужено клиентов: <strong id="statServed">0</strong></div>
-        <div>Ушли недовольными: <strong id="statLost">0</strong></div>
-        <div>Выручка за день: <strong id="statEarned">0 ₽</strong></div>
-        <div>Чаевые: <strong id="statTips">0 ₽</strong></div>
+      <p id="dayModalSub">Принимайте заказы, жарьте выпечку, кидайте лёд и посыпайте десерты как в Папе Луи!</p>
+      <div class="day-stats hidden" id="dayStatsBox">
+        <div>Заказов выполнено: <strong id="stServed">0</strong></div>
+        <div>Средний рейтинг: <strong id="stAvg">0%</strong></div>
+        <div>Выручка: <strong id="stEarned">0 ₽</strong></div>
+        <div>Чаевые (Tips): <strong id="stTips">0 ₽</strong></div>
       </div>
       <div class="modal-actions">
-        <button class="jelly-btn btn-shop" id="btnModalShop">🛍 В магазин</button>
+        <button class="jelly-btn btn-shop" id="btnModalShop">🛍 Магазин</button>
         <button class="jelly-btn btn-green" id="btnStartDay">▶ Начать день</button>
       </div>
     </div>
   </div>
 
-  <!-- МОДАЛКА: МАГАЗИН -->
+  <!-- МОДАЛКА МАГАЗИНА -->
   <div class="modal-backdrop hidden" id="shopModal">
-    <div class="modal-card glass-panel shop-modal-card">
-      <div class="shop-header">
+    <div class="modal-card glass-panel shop-card">
+      <div class="shop-top">
         <h2>🛍 Магазин Aero Café</h2>
-        <div class="stat-pill money-pill">💧 <span id="shopMoney">0</span> ₽</div>
+        <span class="pill money-pill">💧 <strong id="shopMoney">0</strong> ₽</span>
         <button class="jelly-btn btn-red btn-sm" id="btnCloseShop">✕</button>
       </div>
-
       <div class="shop-tabs">
-        <button class="jelly-btn shop-tab active" data-tab="menu">🍽 Новое меню</button>
+        <button class="jelly-btn shop-tab active" data-tab="menu">🍩 Новое меню</button>
         <button class="jelly-btn shop-tab" data-tab="upgrades">⚙️ Автоматизация</button>
         <button class="jelly-btn shop-tab" data-tab="decor">🐠 Декор зала</button>
       </div>
-
       <div class="shop-list" id="shopList"></div>
-
       <div class="shop-footer">
-        <button class="jelly-btn btn-red btn-sm" id="btnResetProgress">Сбросить прогресс</button>
+        <button class="jelly-btn btn-red btn-sm" id="btnResetSave">Сбросить прогресс</button>
       </div>
     </div>
   </div>
 
-  <!-- Всплывающие уведомления -->
   <div class="toast-container" id="toastContainer"></div>
 
   <script src="data.js"></script>
   <script src="audio.js"></script>
   <script src="storage.js"></script>
+  <script src="physics.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
