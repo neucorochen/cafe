@@ -40,14 +40,9 @@
     tipsJarSum: document.getElementById('tipsJarSum'),
     ticketNum: document.getElementById('ticketNum'),
     ticketBody: document.getElementById('ticketBody'),
-    fryPalette: document.getElementById('fryPalette'),
-    drinkPalette: document.getElementById('drinkPalette'),
-    topPalette: document.getElementById('topPalette'),
-    btnFlipPastry: document.getElementById('btnFlipPastry'),
     btnTrashFry: document.getElementById('btnTrashFry'),
-    btnPourHold: document.getElementById('btnPourHold'),
-    btnDropIce: document.getElementById('btnDropIce'),
     btnTrashDrink: document.getElementById('btnTrashDrink'),
+    btnHandMode: document.getElementById('btnHandMode'),
     btnGoServe: document.getElementById('btnGoServe'),
     dayModal: document.getElementById('dayModal'),
     dayModalTitle: document.getElementById('dayModalTitle'),
@@ -72,6 +67,19 @@
 
   const hasUpgrade = id => state.upgrades.includes(id);
   const hasDecor = id => state.decor.includes(id);
+
+  KitchenPhysics.setUnlockedProvider(() => ({
+    pastries: GAME_DATA.pastries.filter(p => state.unlockedPastries.includes(p.id)),
+    drinks: GAME_DATA.drinks.filter(d => state.unlockedDrinks.includes(d.id)),
+    glazes: GAME_DATA.glazes.filter(g => state.unlockedGlazes.includes(g.id)),
+    syrups: GAME_DATA.syrups.filter(s => state.unlockedSyrups.includes(s.id)),
+    sprinkles: GAME_DATA.sprinkles.filter(sp => state.unlockedSprinkles.includes(sp.id)),
+    orderTaken: run.orderTaken
+  }));
+
+  KitchenPhysics.setOnFryFinished(() => {
+    showToast('✅ Выпечка на тарелке! Перейдите в «Глазурь».');
+  });
 
   function showToast(msg) {
     const t = document.createElement('div');
@@ -116,11 +124,8 @@
       const b = document.createElement('div');
       b.className = 'bg-bubble';
       const s = 18 + Math.random() * 48;
-      b.style.width = `${s}px`;
-      b.style.height = `${s}px`;
-      b.style.left = `${Math.random() * 100}%`;
-      b.style.animationDuration = `${8 + Math.random() * 10}s`;
-      b.style.animationDelay = `${-Math.random() * 12}s`;
+      b.style.width = `${s}px`; b.style.height = `${s}px`; b.style.left = `${Math.random() * 100}%`;
+      b.style.animationDuration = `${8 + Math.random() * 10}s`; b.style.animationDelay = `${-Math.random() * 12}s`;
       el.bgBubbles.appendChild(b);
     }
   }
@@ -145,130 +150,41 @@
   function renderDecor() {
     let html = '';
     if (hasDecor('aquarium')) {
-      html += `
-        <div class="decor-aquarium-stand">
-          <div class="decor-aquarium"><span>🐠</span><span>🐟</span></div>
-          <div class="aquarium-cabinet"></div>
-        </div>`;
+      html += `<div class="decor-aquarium-stand"><div class="decor-aquarium"><span>🐠</span><span>🐟</span></div><div class="aquarium-cabinet"></div></div>`;
     }
-    if (hasDecor('plants')) {
-      html += `<div class="decor-plants">🪴</div>`;
-    }
-    if (hasDecor('orbs')) {
-      html += `
-        <div class="decor-orbs">
-          <div class="decor-orb-hang"><span>🫧</span></div>
-          <div class="decor-orb-hang"><span>🫧</span></div>
-        </div>`;
-    }
-    if (hasDecor('chandelier')) {
-      html += `<div class="decor-chandelier"></div>`;
-    }
+    if (hasDecor('plants')) html += `<div class="decor-plants">🪴</div>`;
+    if (hasDecor('orbs')) html += `<div class="decor-orbs"><div class="decor-orb-hang"><span>🫧</span></div><div class="decor-orb-hang"><span>🫧</span></div></div>`;
+    if (hasDecor('chandelier')) html += `<div class="decor-chandelier"></div>`;
     el.decorLayer.innerHTML = html;
   }
 
-  function renderPalettes() {
-    const pastries = GAME_DATA.pastries.filter(p => state.unlockedPastries.includes(p.id));
-    el.fryPalette.innerHTML = pastries.map(p => `
-      <button class="tool-chip" data-pastry="${p.id}">${p.icon} ${p.name}</button>
-    `).join('');
-    el.fryPalette.querySelectorAll('[data-pastry]').forEach(btn => {
-      btn.onclick = () => {
-        if (!run.orderTaken) return showToast('Сначала примите заказ у клиента в зале!');
-        const item = GAME_DATA.pastries.find(x => x.id === btn.dataset.pastry);
-        KitchenPhysics.startFry(item);
-        AudioFX.click();
-        updateStationButtons();
-      };
-    });
-
-    const drinks = GAME_DATA.drinks.filter(d => state.unlockedDrinks.includes(d.id));
-    el.drinkPalette.innerHTML = drinks.map(d => `
-      <button class="tool-chip" data-drink="${d.id}">${d.icon} ${d.name}</button>
-    `).join('');
-    el.drinkPalette.querySelectorAll('[data-drink]').forEach(btn => {
-      btn.onclick = () => {
-        if (!run.orderTaken) return showToast('Сначала примите заказ у клиента в зале!');
-        const item = GAME_DATA.drinks.find(x => x.id === btn.dataset.drink);
-        KitchenPhysics.selectDrink(item);
-        AudioFX.click();
-        updateStationButtons();
-      };
-    });
-
-    const syrups = GAME_DATA.syrups.filter(s => state.unlockedSyrups.includes(s.id));
-    const sprinkles = GAME_DATA.sprinkles.filter(s => state.unlockedSprinkles.includes(s.id));
-    el.topPalette.innerHTML =
-      syrups.map(s => `<button class="tool-chip" data-syrup="${s.id}">🧴 ${s.icon} ${s.name}</button>`).join('') +
-      sprinkles.map(s => `<button class="tool-chip" data-sprinkle="${s.id}">🧂 ${s.icon} ${s.name}</button>`).join('');
-
-    el.topPalette.querySelectorAll('[data-syrup]').forEach(btn => {
-      btn.onclick = () => {
-        const item = GAME_DATA.syrups.find(x => x.id === btn.dataset.syrup);
-        KitchenPhysics.setTopTool('syrup', item);
-        el.topPalette.querySelectorAll('.tool-chip').forEach(c => c.classList.remove('active'));
-        btn.classList.add('active');
-        AudioFX.click();
-      };
-    });
-    el.topPalette.querySelectorAll('[data-sprinkle]').forEach(btn => {
-      btn.onclick = () => {
-        const item = GAME_DATA.sprinkles.find(x => x.id === btn.dataset.sprinkle);
-        KitchenPhysics.setTopTool('sprinkle', item);
-        el.topPalette.querySelectorAll('.tool-chip').forEach(c => c.classList.remove('active'));
-        btn.classList.add('active');
-        AudioFX.click();
-      };
-    });
-  }
-
-  function updateStationButtons() {
-    const ks = KitchenPhysics.getState();
-    el.btnFlipPastry.disabled = !ks.fry.onGrill;
-    el.btnPourHold.disabled = !ks.drink.item;
-    el.btnDropIce.disabled = !ks.drink.item;
-  }
-
-  KitchenPhysics.setOnFryFinished(() => {
-    updateStationButtons();
-    showToast('✅ Выпечка на тарелке! Перейдите в «Посыпку».');
-  });
-
   function spawnNextCustomer() {
-    if (run.ordersDone >= run.ordersTarget) {
-      finishDay();
-      return;
-    }
+    if (run.ordersDone >= run.ordersTarget) { finishDay(); return; }
 
     const pastries = GAME_DATA.pastries.filter(p => state.unlockedPastries.includes(p.id));
     const drinks = GAME_DATA.drinks.filter(d => state.unlockedDrinks.includes(d.id));
+    const glazes = GAME_DATA.glazes.filter(g => state.unlockedGlazes.includes(g.id));
     const syrups = GAME_DATA.syrups.filter(s => state.unlockedSyrups.includes(s.id));
-    const sprinkles = GAME_DATA.sprinkles.filter(s => state.unlockedSprinkles.includes(s.id));
+    const sprinkles = GAME_DATA.sprinkles.filter(sp => state.unlockedSprinkles.includes(sp.id));
 
     const palette = GAME_DATA.buddyPalettes[Math.floor(Math.random() * GAME_DATA.buddyPalettes.length)];
     const order = {
       pastryId: pastries[Math.floor(Math.random() * pastries.length)].id,
       drinkId: drinks[Math.floor(Math.random() * drinks.length)].id,
       iceCount: 2 + Math.floor(Math.random() * 4),
+      glazeId: glazes[Math.floor(Math.random() * glazes.length)].id,
       syrupId: syrups[Math.floor(Math.random() * syrups.length)].id,
       sprinkleId: sprinkles[Math.floor(Math.random() * sprinkles.length)].id
     };
 
-    let maxPatience = 75;
+    let maxPatience = 85;
     if (hasDecor('orbs')) maxPatience *= 1.2;
     if (hasUpgrade('aroma_chill')) maxPatience *= 1.35;
 
-    run.customer = {
-      num: run.ordersDone + 1,
-      palette,
-      order,
-      patience: maxPatience,
-      maxPatience
-    };
+    run.customer = { num: run.ordersDone + 1, palette, order, patience: maxPatience, maxPatience };
     run.orderTaken = false;
     run.showingResult = false;
     KitchenPhysics.resetAll();
-    updateStationButtons();
 
     el.waitingBanner.classList.add('hidden');
     el.scoreBubbles.classList.add('hidden');
@@ -293,10 +209,10 @@
       el.ticketBody.innerHTML = `<div class="ticket-empty">Примите заказ у клиента в зале</div>`;
       return;
     }
-
     const o = run.customer.order;
     const pastry = GAME_DATA.pastries.find(x => x.id === o.pastryId);
     const drink = GAME_DATA.drinks.find(x => x.id === o.drinkId);
+    const glaze = GAME_DATA.glazes.find(x => x.id === o.glazeId);
     const syrup = GAME_DATA.syrups.find(x => x.id === o.syrupId);
     const sprinkle = GAME_DATA.sprinkles.find(x => x.id === o.sprinkleId);
 
@@ -305,7 +221,6 @@
       <div class="ticket-section">
         <span class="ticket-section-title">1. Фритюр</span>
         <div>${pastry.icon} ${pastry.name}</div>
-        <small>Обе стороны в зелёной зоне</small>
       </div>
       <div class="ticket-section">
         <span class="ticket-section-title">2. Бар и лёд</span>
@@ -313,9 +228,10 @@
         <div>🧊 Льда: <strong>${o.iceCount} шт.</strong></div>
       </div>
       <div class="ticket-section">
-        <span class="ticket-section-title">3. Посыпка и сироп</span>
-        <div>🧴 ${syrup.icon} ${syrup.name}</div>
-        <div>🧂 ${sprinkle.icon} ${sprinkle.name}</div>
+        <span class="ticket-section-title">3. Глазурь и посыпка</span>
+        <div>🥣 Глазурь: ${glaze.icon} ${glaze.name}</div>
+        <div>🧴 Сироп: ${syrup.icon} ${syrup.name}</div>
+        <div>🧂 Посыпка: ${sprinkle.icon} ${sprinkle.name}</div>
       </div>
     `;
   }
@@ -363,15 +279,11 @@
 
     el.customerSpeech.textContent = avg >= 80
       ? `Вау! Идеально! +${earned} ₽ и +${tips} ₽ чаевых!`
-      : avg >= 50
-        ? `Неплохо! +${earned} ₽ и +${tips} ₽ чаевых.`
-        : `Ой, что-то не так... +${earned} ₽.`;
+      : avg >= 50 ? `Неплохо! +${earned} ₽ и +${tips} ₽ чаевых.` : `Ой, что-то не так... +${earned} ₽.`;
 
     el.btnServeOrder.classList.add('hidden');
     el.btnNextCustomer.classList.remove('hidden');
-    el.btnNextCustomer.textContent = run.ordersDone >= run.ordersTarget
-      ? '🌅 Завершить день'
-      : '➡ Следующий клиент';
+    el.btnNextCustomer.textContent = run.ordersDone >= run.ordersTarget ? '🌅 Завершить день' : '➡ Следующий клиент';
 
     AudioFX.cash();
     updateHUD();
@@ -380,27 +292,21 @@
   function startDay() {
     run.active = true;
     run.ordersTarget = 4 + state.day;
-    run.ordersDone = 0;
-    run.dayEarned = 0;
-    run.dayTips = 0;
-    run.dayScoreSum = 0;
+    run.ordersDone = 0; run.dayEarned = 0; run.dayTips = 0; run.dayScoreSum = 0;
     el.dayModal.classList.add('hidden');
     renderDecor();
-    renderPalettes();
     switchStation('order');
     updateHUD();
     spawnNextCustomer();
   }
 
   function finishDay() {
-    run.active = false;
-    run.customer = null;
+    run.active = false; run.customer = null;
     const avg = run.ordersDone > 0 ? Math.round(run.dayScoreSum / run.ordersDone) : 0;
-    state.day += 1;
-    Storage.save(state);
+    state.day += 1; Storage.save(state);
 
     el.dayModalTitle.textContent = `🌅 День ${state.day - 1} завершён!`;
-    el.dayModalSub.textContent = 'Все заказы на сегодня выполнены! Загляните в магазин перед новым днём.';
+    el.dayModalSub.textContent = 'Все заказы выполнены! Загляните в магазин перед новым днём.';
     el.dayStatsBox.classList.remove('hidden');
     el.stServed.textContent = `${run.ordersDone} / ${run.ordersTarget}`;
     el.stAvg.textContent = `${avg}%`;
@@ -419,44 +325,32 @@
       const addList = (arr, unlockedArr, label) => {
         arr.filter(x => !x.unlockedByDefault).forEach(x => {
           items.push({
-            title: `${x.icon} ${x.name}`,
-            desc: `${label}. Откроет новые заказы и доход.`,
-            cost: x.unlockCost,
-            bought: unlockedArr.includes(x.id),
-            buy: () => unlockedArr.push(x.id)
+            title: `${x.icon} ${x.name}`, desc: `${label}. Откроет новые заказы и доход.`,
+            cost: x.unlockCost, bought: unlockedArr.includes(x.id), buy: () => unlockedArr.push(x.id)
           });
         });
       };
-      addList(GAME_DATA.pastries, state.unlockedPastries, 'Выпечка для фритюра');
-      addList(GAME_DATA.drinks, state.unlockedDrinks, 'Напиток в бар');
-      addList(GAME_DATA.syrups, state.unlockedSyrups, 'Сироп для поливки');
-      addList(GAME_DATA.sprinkles, state.unlockedSprinkles, 'Посыпка');
+      addList(GAME_DATA.pastries, state.unlockedPastries, 'Заготовка для фритюра');
+      addList(GAME_DATA.drinks, state.unlockedDrinks, 'Краник в диспенсер');
+      addList(GAME_DATA.glazes, state.unlockedGlazes, 'Миска с глазурью');
+      addList(GAME_DATA.syrups, state.unlockedSyrups, 'Бутылочка сиропа на полку');
+      addList(GAME_DATA.sprinkles, state.unlockedSprinkles, 'Посыпка на полку');
     } else if (shopTab === 'upgrades') {
       items = GAME_DATA.upgrades.map(u => ({
-        title: `${u.icon} ${u.name}`,
-        desc: u.desc,
-        cost: u.cost,
-        bought: state.upgrades.includes(u.id),
-        buy: () => state.upgrades.push(u.id)
+        title: `${u.icon} ${u.name}`, desc: u.desc, cost: u.cost,
+        bought: state.upgrades.includes(u.id), buy: () => state.upgrades.push(u.id)
       }));
     } else {
       items = GAME_DATA.decor.map(d => ({
-        title: `${d.icon} ${d.name}`,
-        desc: d.desc,
-        cost: d.cost,
-        bought: state.decor.includes(d.id),
-        buy: () => state.decor.push(d.id)
+        title: `${d.icon} ${d.name}`, desc: d.desc, cost: d.cost,
+        bought: state.decor.includes(d.id), buy: () => state.decor.push(d.id)
       }));
     }
 
     el.shopList.innerHTML = items.map((it, i) => `
       <div class="shop-item">
-        <div>
-          <strong>${it.title}</strong>
-          <p style="font-size:13px;opacity:0.85;margin-top:4px;">${it.desc}</p>
-        </div>
-        <button class="jelly-btn ${it.bought ? 'btn-green' : 'btn-shop'}"
-                data-buy="${i}" ${it.bought || state.money < it.cost ? 'disabled' : ''}>
+        <div><strong>${it.title}</strong><p style="font-size:13px;opacity:0.85;margin-top:4px;">${it.desc}</p></div>
+        <button class="jelly-btn ${it.bought ? 'btn-green' : 'btn-shop'}" data-buy="${i}" ${it.bought || state.money < it.cost ? 'disabled' : ''}>
           ${it.bought ? '✓ Куплено' : `Купить за ${it.cost} ₽`}
         </button>
       </div>
@@ -466,74 +360,40 @@
       btn.onclick = () => {
         const it = items[Number(btn.dataset.buy)];
         if (it.bought || state.money < it.cost) return;
-        state.money -= it.cost;
-        it.buy();
-        Storage.save(state);
-        AudioFX.cash();
-        showToast(`🎉 Куплено: ${it.title}`);
-        renderDecor();
-        renderPalettes();
-        updateHUD();
-        renderShop();
+        state.money -= it.cost; it.buy(); Storage.save(state);
+        AudioFX.cash(); showToast(`🎉 Куплено: ${it.title}`);
+        renderDecor(); updateHUD(); renderShop();
       };
     });
   }
 
-  document.querySelectorAll('.station-tab').forEach(tab => {
-    tab.onclick = () => switchStation(tab.dataset.station);
-  });
-
+  document.querySelectorAll('.station-tab').forEach(tab => { tab.onclick = () => switchStation(tab.dataset.station); });
   el.btnTakeOrder.onclick = takeOrder;
   el.btnServeOrder.onclick = serveOrder;
   el.btnNextCustomer.onclick = () => { AudioFX.click(); spawnNextCustomer(); };
-
-  el.btnFlipPastry.onclick = () => KitchenPhysics.flipPastry();
-  el.btnTrashFry.onclick = () => { KitchenPhysics.trashFry(); updateStationButtons(); AudioFX.click(); };
-
-  el.btnPourHold.addEventListener('pointerdown', e => {
-    e.preventDefault();
-    KitchenPhysics.setPouring(true);
-  });
-  window.addEventListener('pointerup', () => KitchenPhysics.setPouring(false));
-  window.addEventListener('pointercancel', () => KitchenPhysics.setPouring(false));
-
-  el.btnDropIce.onclick = () => {
-    if (hasUpgrade('auto_ice') && run.customer) {
-      const need = run.customer.order.iceCount - KitchenPhysics.getState().drink.iceCubes.length;
-      if (need > 0) KitchenPhysics.dropIceCube(need);
-    } else {
-      KitchenPhysics.dropIceCube(1);
-    }
-  };
-  el.btnTrashDrink.onclick = () => { KitchenPhysics.trashDrink(); updateStationButtons(); AudioFX.click(); };
+  el.btnTrashFry.onclick = () => { KitchenPhysics.trashFry(); AudioFX.click(); };
+  el.btnTrashDrink.onclick = () => { KitchenPhysics.trashDrink(); AudioFX.click(); };
+  el.btnHandMode.onclick = () => { KitchenPhysics.setHandMode(); AudioFX.click(); showToast('✋ Режим руки: тащите выпечку в миску с глазурью'); };
   el.btnGoServe.onclick = () => { switchStation('order'); showToast('Нажмите «Отдать заказ» на стойке!'); };
 
   el.btnStartDay.onclick = () => { AudioFX.click(); startDay(); };
   const openShop = () => { AudioFX.click(); renderShop(); el.shopModal.classList.remove('hidden'); };
-  el.btnOpenShop.onclick = openShop;
-  el.btnModalShop.onclick = openShop;
+  el.btnOpenShop.onclick = openShop; el.btnModalShop.onclick = openShop;
   el.btnCloseShop.onclick = () => { AudioFX.click(); el.shopModal.classList.add('hidden'); };
 
   document.querySelectorAll('.shop-tab').forEach(tab => {
     tab.onclick = () => {
-      AudioFX.click();
-      shopTab = tab.dataset.tab;
+      AudioFX.click(); shopTab = tab.dataset.tab;
       document.querySelectorAll('.shop-tab').forEach(t => t.classList.toggle('active', t === tab));
       renderShop();
     };
   });
 
-  el.btnSound.onclick = () => {
-    el.btnSound.textContent = AudioFX.toggleMute() ? '🔇' : '🔊';
-  };
-
+  el.btnSound.onclick = () => { el.btnSound.textContent = AudioFX.toggleMute() ? '🔇' : '🔊'; };
   el.btnResetSave.onclick = () => {
     if (!confirm('Сбросить весь прогресс кафе?')) return;
     Object.assign(state, Storage.reset());
-    renderDecor();
-    renderPalettes();
-    updateHUD();
-    renderShop();
+    renderDecor(); updateHUD(); renderShop();
   };
 
   function tick(now) {
@@ -546,30 +406,22 @@
       el.patienceFill.style.width = `${ratio * 100}%`;
       el.patienceFill.style.background = ratio > 0.5
         ? 'linear-gradient(90deg, #74f24b, #2cc41b)'
-        : ratio > 0.25
-          ? 'linear-gradient(90deg, #ffd43b, #ff9900)'
-          : 'linear-gradient(90deg, #ff6b6b, #e01e1e)';
+        : ratio > 0.25 ? 'linear-gradient(90deg, #ffd43b, #ff9900)' : 'linear-gradient(90deg, #ff6b6b, #e01e1e)';
       el.buddyAvatar.classList.toggle('angry', ratio < 0.25);
 
       if (run.customer.patience <= 0) {
-        AudioFX.fail();
-        showToast('😠 Клиент устал ждать и ушёл!');
-        run.ordersDone += 1;
-        updateHUD();
-        switchStation('order');
-        spawnNextCustomer();
+        AudioFX.fail(); showToast('😠 Клиент устал ждать и ушёл!');
+        run.ordersDone += 1; updateHUD(); switchStation('order'); spawnNextCustomer();
       }
     }
 
     KitchenPhysics.update(dt, hasUpgrade);
     KitchenPhysics.renderAll();
-
     requestAnimationFrame(tick);
   }
 
   initBubbles();
   renderDecor();
-  renderPalettes();
   updateHUD();
   requestAnimationFrame(tick);
 })();
