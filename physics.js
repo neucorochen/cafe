@@ -15,17 +15,16 @@ const KitchenPhysics = (() => {
 
   let unlockedProvider = () => ({
     pastries: [], drinks: [], glazes: [], syrups: [], sprinkles: [], burgerSauces: [],
-    orderTaken: false, showHints: false
+    orderTaken: false, showHints: false, currentOrder: null
   });
   let onFryFinishedCb = null;
 
   const FRYER = { x: 42, y: 196, w: 396, h: 210, cx: 240, cy: 302 };
   const PLATE = { cx: 610, cy: 304, rx: 112, ry: 72 };
-  const DISH = { cx: 380, cy: 308, rx: 126, ry: 78 };
+  const DISH = { cx: 380, cy: 332, rx: 126, ry: 76 };
   const PAN = { cx: 215, cy: 298, r: 96 };
   const B_PLATE = { cx: 555, cy: 342 };
 
-  // --- 1. ФРИТЮР ---
   const fry = {
     pastry: null, glaze: null, onGrill: false, finished: false,
     side: 0, cook: [0, 0], alarmRang: [false, false],
@@ -34,29 +33,19 @@ const KitchenPhysics = (() => {
     particles: [], sizzleTick: 0
   };
 
-  // --- 2. БУРГЕР И ПЛИТА СО СКОВОРОДКОЙ ---
   const burger = {
-    panItem: null,
-    draggingTool: null, // Любой перетаскиваемый ингредиент сверху: { kind, id, color, name }
-    draggingPanItem: false,
-    dragStartX: 0, dragStartY: 0, moved: false,
-    dragX: 0, dragY: 0,
-    stack: [],
-    closed: false,
-    particles: [],
-    sizzleTick: 0
+    panItem: null, draggingTool: null, draggingPanItem: false,
+    dragStartX: 0, dragStartY: 0, moved: false, dragX: 0, dragY: 0,
+    stack: [], closed: false, particles: [], sizzleTick: 0
   };
 
-  // --- 3. ГЛАЗУРЬ ---
   const dip = { dragging: false, x: W / 2, y: 118, scale: 0.95, lastDippedId: null, ripples: [], drips: [] };
 
-  // --- 4. ПОСЫПКА ---
   const top = {
     toolType: null, toolItem: null, pointerX: W / 2, pointerY: 150, pointerDown: false,
     falling: [], stuckSyrup: [], stuckSprinkles: [], actionOrder: [], emitTick: 0
   };
 
-  // --- 5. БАР ---
   const drink = {
     cupX: 140, cupY: 228, cupW: 110, cupH: 152, draggingCup: false, dragOffsetX: 0,
     item: null, level: 0, wavePhase: 0, waveAmp: 0,
@@ -99,88 +88,159 @@ const KitchenPhysics = (() => {
   }
 
   function drawGuideArrow(ctx, x1, y1, x2, y2) {
-    const pulse = Math.sin(performance.now() * 0.007) * 6;
+    const pulse = Math.sin(performance.now() * 0.008) * 6;
     ctx.save();
-    ctx.strokeStyle = '#24c41c'; ctx.fillStyle = '#24c41c'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-    ctx.setLineDash([10, 8]);
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+    ctx.setLineDash([10, 9]);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2 + pulse); ctx.stroke();
+    ctx.strokeStyle = '#29d921'; ctx.fillStyle = '#29d921'; ctx.lineWidth = 5;
     ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2 + pulse); ctx.stroke();
     ctx.setLineDash([]);
     const ang = Math.atan2(y2 - y1, x2 - x1);
     ctx.translate(x2, y2 + pulse); ctx.rotate(ang);
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-14, -9); ctx.lineTo(-14, 9); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(4, 0); ctx.lineTo(-14, -10); ctx.lineTo(-14, 10); ctx.closePath();
+    ctx.fill(); ctx.stroke();
     ctx.restore();
   }
 
-  // ДЕТАЛИЗИРОВАННАЯ ОТРИСОВКА ИНГРЕДИЕНТОВ БУРГЕРА (для иконок, сковороды и перетаскивания)
-  function drawBurgerIngredient(ctx, kind, id, color, cx, cy, scale = 1, cookVal = 0) {
+  function drawHighlightRing(ctx, x, y, r) {
+    const p = 1 + Math.sin(performance.now() * 0.009) * 0.1;
     ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(scale, scale);
+    ctx.strokeStyle = '#3ef536'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(x, y, r * p, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
 
+  // --- БУТЫЛОЧКА СИРОПА И БАНОЧКА-ШЕЙКЕР В СТИЛЕ PAPA'S DONUTERIA ---
+  function drawPapaBottle(ctx, x, y, w, h, item, inverted = false) {
+    ctx.save();
+    ctx.translate(x + w / 2, y + h / 2);
+    if (inverted) ctx.rotate(Math.PI);
+
+    const bw = w * 0.78, bh = h * 0.68;
+    const outline = '#1b1b1b';
+
+    // Носик бутылочки сверху
+    ctx.fillStyle = item.color; ctx.strokeStyle = outline; ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(-7, -bh / 2 + 2);
+    ctx.lineTo(-3, -h / 2);
+    ctx.lineTo(3, -h / 2);
+    ctx.lineTo(7, -bh / 2 + 2);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // Ребристое горлышко
+    ctx.beginPath(); ctx.roundRect(-bw * 0.48, -bh / 2 - 4, bw * 0.96, 10, 4); ctx.fill(); ctx.stroke();
+
+    // Основной цилиндр бутылки
+    ctx.fillStyle = item.color;
+    ctx.beginPath(); ctx.roundRect(-bw / 2, -bh / 2 + 4, bw, bh, 9); ctx.fill(); ctx.stroke();
+
+    // Объёмный глянцевый блик слева + тень справа
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.beginPath(); ctx.roundRect(-bw / 2 + 4, -bh / 2 + 8, bw * 0.24, bh - 10, 4); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.beginPath(); ctx.roundRect(bw / 2 - bw * 0.22, -bh / 2 + 8, bw * 0.18, bh - 10, 4); ctx.fill();
+
+    // Круглая белая этикетка с иконкой
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = outline; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 6, bw * 0.36, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(item.icon, 0, 7);
+
+    ctx.restore();
+  }
+
+  function drawPapaShaker(ctx, x, y, w, h, item, inverted = false) {
+    ctx.save();
+    ctx.translate(x + w / 2, y + h / 2);
+    if (inverted) ctx.rotate(Math.PI);
+
+    const bw = w * 0.78, bh = h * 0.62;
+    const outline = '#1b1b1b';
+
+    // Купольная металлическая крышка с дырочками
+    const lidG = ctx.createLinearGradient(-bw / 2, 0, bw / 2, 0);
+    lidG.addColorStop(0, '#c2d4e0'); lidG.addColorStop(0.45, '#ffffff'); lidG.addColorStop(1, '#8ea4b5');
+    ctx.fillStyle = lidG; ctx.strokeStyle = outline; ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.ellipse(0, -bh / 2 + 2, bw * 0.46, 13, 0, Math.PI, 0);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    // Дырочки на крышке
+    ctx.fillStyle = '#1b1b1b';
+    [[-8, -bh / 2 - 4], [0, -bh / 2 - 6], [8, -bh / 2 - 4], [-4, -bh / 2 - 1], [4, -bh / 2 - 1]].forEach(([dx, dy]) => {
+      ctx.beginPath(); ctx.arc(dx, dy, 1.7, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // Корпус баночки (цветной, в цветах посыпки)
+    ctx.fillStyle = item.colors[0] || '#4dc8ff';
+    ctx.beginPath(); ctx.roundRect(-bw / 2, -bh / 2 + 2, bw, bh, 11); ctx.fill(); ctx.stroke();
+
+    // Декоративные полоски как в Papa's Donuteria
+    if (item.colors[1]) {
+      ctx.fillStyle = item.colors[1];
+      ctx.fillRect(-bw / 2 + 2, -bh / 2 + 6, bw - 4, 8);
+      ctx.fillStyle = item.colors[2] || item.colors[1];
+      ctx.fillRect(-bw / 2 + 2, bh / 2 - 12, bw - 4, 8);
+    }
+
+    // Блик
+    ctx.fillStyle = 'rgba(255,255,255,0.42)';
+    ctx.beginPath(); ctx.roundRect(-bw / 2 + 5, -bh / 2 + 6, bw * 0.22, bh - 10, 4); ctx.fill();
+
+    // Круглая белая этикетка с иконкой
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = outline; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 4, bw * 0.34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(item.icon, 0, 5);
+
+    ctx.restore();
+  }
+
+  function drawBurgerIngredient(ctx, kind, id, color, cx, cy, scale = 1, cookVal = 0) {
+    ctx.save(); ctx.translate(cx, cy); ctx.scale(scale, scale);
     if (id === 'patty') {
       const col = cookVal > 0 ? lerpHex('#d46a6a', '#6b361a', Math.min(1, cookVal / 0.72)) : '#d96b6b';
       const dark = cookVal > 0 ? lerpHex('#a84646', '#421e0c', Math.min(1, cookVal / 0.72)) : '#ad4747';
-      ctx.fillStyle = dark; ctx.strokeStyle = '#36160a'; ctx.lineWidth = 3.5;
+      ctx.fillStyle = dark; ctx.strokeStyle = '#1f1008'; ctx.lineWidth = 3.5;
       ctx.beginPath(); ctx.ellipse(0, 7, 50, 26, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = col;
-      ctx.beginPath(); ctx.ellipse(0, 0, 50, 26, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      // Полоски гриля при прожарке
+      ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(0, 0, 50, 26, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       if (cookVal > 0.3) {
         ctx.strokeStyle = 'rgba(40, 14, 4, 0.55)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
         [-22, 0, 22].forEach(x => { ctx.beginPath(); ctx.moveTo(x - 8, -12); ctx.lineTo(x + 8, 12); ctx.stroke(); });
       }
-      ctx.fillStyle = 'rgba(255,255,255,0.22)';
-      ctx.beginPath(); ctx.ellipse(-14, -10, 18, 6, -0.2, 0, Math.PI * 2); ctx.fill();
     } else if (id === 'bacon') {
       const col = cookVal > 0 ? lerpHex('#e66c5c', '#9c2d19', Math.min(1, cookVal / 0.72)) : '#e8685a';
-      ctx.fillStyle = col; ctx.strokeStyle = '#47150c'; ctx.lineWidth = 3.2;
-      ctx.beginPath();
-      ctx.moveTo(-48, -10);
-      ctx.quadraticCurveTo(-24, -20, 0, -10);
-      ctx.quadraticCurveTo(24, 0, 48, -10);
-      ctx.lineTo(48, 10);
-      ctx.quadraticCurveTo(24, 20, 0, 10);
-      ctx.quadraticCurveTo(-24, 0, -48, 10);
-      ctx.closePath();
-      ctx.fill(); ctx.stroke();
-      // Белые прожилки бекона
+      ctx.fillStyle = col; ctx.strokeStyle = '#2b0d07'; ctx.lineWidth = 3.2;
+      ctx.beginPath(); ctx.moveTo(-48, -10); ctx.quadraticCurveTo(-24, -20, 0, -10); ctx.quadraticCurveTo(24, 0, 48, -10);
+      ctx.lineTo(48, 10); ctx.quadraticCurveTo(24, 20, 0, 10); ctx.quadraticCurveTo(-24, 0, -48, 10); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.strokeStyle = '#ffd9cc'; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.moveTo(-42, -2); ctx.quadraticCurveTo(-20, -10, 0, -2); ctx.quadraticCurveTo(20, 6, 42, -2); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-42, 5); ctx.quadraticCurveTo(-20, -2, 0, 5); ctx.quadraticCurveTo(20, 12, 42, 5); ctx.stroke();
     } else if (kind === 'cheese') {
-      ctx.fillStyle = color; ctx.strokeStyle = '#7a4b08'; ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(-36, -18); ctx.lineTo(36, -18); ctx.lineTo(42, 14); ctx.lineTo(0, 22); ctx.lineTo(-42, 14);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,0.4)';
-      ctx.beginPath(); ctx.ellipse(-14, -8, 14, 4, -0.1, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = color; ctx.strokeStyle = '#5c3705'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-36, -18); ctx.lineTo(36, -18); ctx.lineTo(42, 14); ctx.lineTo(0, 22); ctx.lineTo(-42, 14); ctx.closePath(); ctx.fill(); ctx.stroke();
     } else if (kind === 'sauce') {
-      // Бутылочка соуса с носиком
-      ctx.fillStyle = '#e5f8ff'; ctx.strokeStyle = '#0c5c8f'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.moveTo(-8, -18); ctx.lineTo(8, -18); ctx.lineTo(3, -32); ctx.lineTo(-3, -32); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = color;
-      ctx.beginPath(); ctx.roundRect(-16, -18, 32, 42, 9); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,0.42)'; ctx.fillRect(-10, -12, 6, 30);
+      drawPapaBottle(ctx, -24, -36, 48, 72, { color, icon: '💧' }, false);
     } else if (kind === 'top_bun') {
       const bg = ctx.createRadialGradient(-12, -16, 6, 0, 0, 48);
       bg.addColorStop(0, '#ffd480'); bg.addColorStop(0.6, '#e69b38'); bg.addColorStop(1, '#bd7219');
-      ctx.fillStyle = bg; ctx.strokeStyle = '#4a260a'; ctx.lineWidth = 3.5;
+      ctx.fillStyle = bg; ctx.strokeStyle = '#331906'; ctx.lineWidth = 3.5;
       ctx.beginPath(); ctx.arc(0, 12, 44, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#fff5d6';
-      [[-18, -8], [0, -16], [18, -8], [-8, -2], [10, -2]].forEach(([sx, sy]) => {
-        ctx.beginPath(); ctx.ellipse(sx, sy, 3.5, 2, 0.2, 0, Math.PI * 2); ctx.fill();
-      });
+      [[-18, -8], [0, -16], [18, -8], [-8, -2], [10, -2]].forEach(([sx, sy]) => { ctx.beginPath(); ctx.ellipse(sx, sy, 3.5, 2, 0.2, 0, Math.PI * 2); ctx.fill(); });
     }
     ctx.restore();
   }
 
   function drawPastryShape(ctx, pastry, cookVal, cx, cy, sx = 1, sy = 1, rot = 0, glaze = null) {
-    ctx.save();
-    ctx.translate(cx, cy); ctx.rotate(rot); ctx.scale(sx, sy);
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); ctx.scale(sx, sy);
     const topCol = getCookedColor(pastry, cookVal);
     const sideCol = getCookedColor(pastry, Math.min(1, cookVal + 0.18));
     const darkCol = getCookedColor(pastry, Math.min(1, cookVal + 0.32));
-    const outline = '#361a08';
+    const outline = '#1f1006';
 
     if (pastry.shape === 'fries') {
       [{ x: -54, y: -10, a: -0.22 }, { x: -32, y: -18, a: -0.1 }, { x: -8, y: -22, a: 0.02 },
@@ -188,8 +248,7 @@ const KitchenPhysics = (() => {
         ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.a);
         ctx.fillStyle = topCol; ctx.strokeStyle = outline; ctx.lineWidth = 3.5;
         ctx.beginPath(); ctx.roundRect(-11, -46, 22, 92, 6); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = 'rgba(255,255,255,0.32)'; ctx.fillRect(-6, -40, 5, 78);
-        ctx.restore();
+        ctx.fillStyle = 'rgba(255,255,255,0.32)'; ctx.fillRect(-6, -40, 5, 78); ctx.restore();
       });
     } else if (pastry.shape === 'shrimp') {
       [[-44, 6, -0.35], [4, -14, 0.1], [46, 12, 0.4]].forEach(([x, y, a]) => {
@@ -198,15 +257,14 @@ const KitchenPhysics = (() => {
         ctx.beginPath(); ctx.moveTo(22, 18); ctx.lineTo(44, 28); ctx.lineTo(36, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
         ctx.fillStyle = topCol; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.arc(0, 0, 28, Math.PI * 0.8, Math.PI * 2.15); ctx.arc(6, 6, 12, Math.PI * 2.1, Math.PI * 0.85, true);
-        ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.restore();
+        ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
       });
     } else if (pastry.shape === 'donut') {
-      ctx.fillStyle = 'rgba(15, 40, 65, 0.24)';
+      ctx.fillStyle = 'rgba(10, 30, 55, 0.25)';
       ctx.beginPath(); ctx.ellipse(0, 18, 92, 58, 0, 0, Math.PI * 2); ctx.ellipse(0, 18, 28, 17, 0, 0, Math.PI * 2); ctx.fill('evenodd');
       ctx.fillStyle = sideCol;
       ctx.beginPath(); ctx.ellipse(0, 11, 90, 58, 0, 0, Math.PI * 2); ctx.ellipse(0, 11, 29, 18, 0, 0, Math.PI * 2); ctx.fill('evenodd');
-      ctx.strokeStyle = outline; ctx.lineWidth = 4.5;
+      ctx.strokeStyle = outline; ctx.lineWidth = 5;
       ctx.beginPath(); ctx.ellipse(0, 11, 90, 58, 0, 0, Math.PI * 2); ctx.stroke();
 
       const g = ctx.createRadialGradient(-22, -20, 14, 0, 0, 96);
@@ -225,13 +283,13 @@ const KitchenPhysics = (() => {
         }
         ctx.closePath(); ctx.ellipse(0, 2, 31, 19, 0, 0, Math.PI * 2); ctx.fill('evenodd');
       }
-      ctx.strokeStyle = outline; ctx.lineWidth = 4.5;
+      ctx.strokeStyle = outline; ctx.lineWidth = 5;
       ctx.beginPath(); ctx.ellipse(0, 0, 90, 58, 0, 0, Math.PI * 2); ctx.stroke();
       ctx.beginPath(); ctx.ellipse(0, 2, 29, 18, 0, 0, Math.PI * 2); ctx.stroke();
       ctx.fillStyle = 'rgba(255,255,255,0.45)';
       ctx.beginPath(); ctx.ellipse(-38, -24, 24, 9, -0.35, 0, Math.PI * 2); ctx.fill();
     } else if (pastry.shape === 'waffle') {
-      ctx.fillStyle = sideCol; ctx.strokeStyle = outline; ctx.lineWidth = 4.5;
+      ctx.fillStyle = sideCol; ctx.strokeStyle = outline; ctx.lineWidth = 5;
       ctx.beginPath(); ctx.roundRect(-88, -42, 176, 104, 20); ctx.fill(); ctx.stroke();
       const wg = ctx.createLinearGradient(-80, -52, 80, 52);
       wg.addColorStop(0, '#fff2c9'); wg.addColorStop(0.45, topCol); wg.addColorStop(1, sideCol);
@@ -241,12 +299,12 @@ const KitchenPhysics = (() => {
       }
       if (glaze) { ctx.fillStyle = glaze.color; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.roundRect(-78, -44, 156, 84, 18); ctx.fill(); ctx.globalAlpha = 1; }
     } else if (pastry.shape === 'eclair') {
-      ctx.fillStyle = sideCol; ctx.strokeStyle = outline; ctx.lineWidth = 4.5;
+      ctx.fillStyle = sideCol; ctx.strokeStyle = outline; ctx.lineWidth = 5;
       ctx.beginPath(); ctx.roundRect(-100, -28, 200, 76, 38); ctx.fill(); ctx.stroke();
       ctx.fillStyle = topCol; ctx.beginPath(); ctx.roundRect(-100, -38, 200, 76, 38); ctx.fill(); ctx.stroke();
       if (glaze) { ctx.fillStyle = glaze.color; ctx.beginPath(); ctx.roundRect(-92, -34, 184, 56, 28); ctx.fill(); }
     } else {
-      ctx.fillStyle = sideCol; ctx.strokeStyle = outline; ctx.lineWidth = 4.5;
+      ctx.fillStyle = sideCol; ctx.strokeStyle = outline; ctx.lineWidth = 5;
       ctx.beginPath(); ctx.ellipse(0, 12, 92, 54, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = topCol; ctx.beginPath(); ctx.ellipse(0, 0, 92, 54, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       if (glaze) { ctx.fillStyle = glaze.color; ctx.beginPath(); ctx.ellipse(0, -4, 80, 44, 0, 0, Math.PI * 2); ctx.fill(); }
@@ -267,12 +325,8 @@ const KitchenPhysics = (() => {
       { kind: 'raw', id: 'patty', name: 'Котлета', x: 24, y: 14, w: 92, h: 76, color: '#d46a6a' },
       { kind: 'raw', id: 'bacon', name: 'Бекон', x: 124, y: 14, w: 92, h: 76, color: '#e66c5c' }
     ];
-    GAME_DATA.burgerCheeses.forEach((c, i) => {
-      tools.push({ kind: 'cheese', id: c.id, name: c.name, color: c.color, x: 234 + i * 86, y: 14, w: 80, h: 76 });
-    });
-    sauces.forEach((s, i) => {
-      tools.push({ kind: 'sauce', id: s.id, name: s.name, color: s.color, x: 420 + i * 74, y: 14, w: 68, h: 76 });
-    });
+    GAME_DATA.burgerCheeses.forEach((c, i) => tools.push({ kind: 'cheese', id: c.id, name: c.name, color: c.color, x: 234 + i * 86, y: 14, w: 80, h: 76 }));
+    sauces.forEach((s, i) => tools.push({ kind: 'sauce', id: s.id, name: s.name, color: s.color, x: 420 + i * 74, y: 14, w: 68, h: 76 }));
     tools.push({ kind: 'top_bun', id: 'top_bun', name: 'Булка', color: '#e6a045', x: 656, y: 14, w: 82, h: 76 });
     return tools;
   }
@@ -283,11 +337,14 @@ const KitchenPhysics = (() => {
     return glazes.map((g, i) => ({ glaze: g, cx: startX + i * 165, cy: 300, rx: 68, ry: 44 }));
   }
 
+  // ДВЕ ПОЛКИ КАК В PAPA'S DONUTERIA: верхняя — баночки посыпки, нижняя — бутылочки сиропов
   function getTopShelfItems() {
     const { syrups, sprinkles } = unlockedProvider();
     const items = [];
-    syrups.forEach((s, i) => items.push({ type: 'syrup', item: s, x: 56 + i * 76, y: 20, w: 50, h: 86 }));
-    sprinkles.forEach((sp, i) => items.push({ type: 'sprinkle', item: sp, x: 422 + i * 88, y: 28, w: 62, h: 78 }));
+    const sprStart = W / 2 - (sprinkles.length * 88) / 2;
+    sprinkles.forEach((sp, i) => items.push({ type: 'sprinkle', item: sp, x: sprStart + i * 88, y: 18, w: 66, h: 76 }));
+    const syrStart = W / 2 - (syrups.length * 84) / 2;
+    syrups.forEach((s, i) => items.push({ type: 'syrup', item: s, x: syrStart + i * 84, y: 112, w: 60, h: 86 }));
     return items;
   }
 
@@ -308,7 +365,7 @@ const KitchenPhysics = (() => {
     return slots;
   }
 
-  // --- СОБЫТИЯ 1: ФРИТЮР ---
+  // --- СОБЫТИЯ ---
   fryCanvas.addEventListener('pointerdown', e => {
     const pt = getCanvasCoords(fryCanvas, e);
     if (!fry.onGrill && !fry.finished) {
@@ -348,102 +405,65 @@ const KitchenPhysics = (() => {
   fryCanvas.addEventListener('pointerup', endFryPointer);
   fryCanvas.addEventListener('pointercancel', endFryPointer);
 
-  // --- СОБЫТИЯ 2: БУРГЕР (ПЕРЕТАСКИВАТЬ МОЖНО ВСЕ ПРЕДМЕТЫ!) ---
   burgerCanvas.addEventListener('pointerdown', e => {
     if (!unlockedProvider().orderTaken) return;
     const pt = getCanvasCoords(burgerCanvas, e);
-
     for (const t of getBurgerTools()) {
       if (pt.x >= t.x && pt.x <= t.x + t.w && pt.y >= t.y && pt.y <= t.y + t.h) {
         if (t.kind === 'raw' && burger.panItem) return;
         if (t.kind !== 'raw' && burger.closed) return;
         burgerCanvas.setPointerCapture(e.pointerId);
-        burger.draggingTool = t;
-        burger.dragStartX = pt.x; burger.dragStartY = pt.y;
-        burger.dragX = pt.x; burger.dragY = pt.y;
-        burger.moved = false;
-        AudioFX.click();
-        return;
+        burger.draggingTool = t; burger.dragStartX = pt.x; burger.dragStartY = pt.y;
+        burger.dragX = pt.x; burger.dragY = pt.y; burger.moved = false; AudioFX.click(); return;
       }
     }
-
     if (burger.panItem && Math.hypot(pt.x - burger.panItem.x, pt.y - burger.panItem.y) <= 75) {
       burgerCanvas.setPointerCapture(e.pointerId);
-      burger.draggingPanItem = true;
-      burger.dragStartX = pt.x; burger.dragStartY = pt.y;
-      burger.moved = false;
+      burger.draggingPanItem = true; burger.dragStartX = pt.x; burger.dragStartY = pt.y; burger.moved = false;
     }
   });
-
   burgerCanvas.addEventListener('pointermove', e => {
     const pt = getCanvasCoords(burgerCanvas, e);
     if (burger.draggingTool) {
       if (Math.hypot(pt.x - burger.dragStartX, pt.y - burger.dragStartY) > 10) burger.moved = true;
-      burger.dragX = pt.x; burger.dragY = pt.y;
-      return;
+      burger.dragX = pt.x; burger.dragY = pt.y; return;
     }
     if (!burger.draggingPanItem || !burger.panItem) return;
     if (Math.hypot(pt.x - burger.dragStartX, pt.y - burger.dragStartY) > 12) burger.moved = true;
     if (burger.moved) { burger.panItem.x = pt.x; burger.panItem.y = pt.y; burger.panItem.vy = 0; }
   });
-
   function endBurgerPointer() {
     if (burger.draggingTool) {
-      const t = burger.draggingTool;
-      burger.draggingTool = null;
-
+      const t = burger.draggingTool; burger.draggingTool = null;
       if (t.kind === 'raw') {
         if (Math.hypot(burger.dragX - PAN.cx, burger.dragY - PAN.cy) < PAN.r + 30) {
           burger.panItem = { type: t.id, side: 0, cook: [0, 0], alarmRang: [false, false], x: PAN.cx, y: PAN.cy - 25, vy: 120, rot: 0, vrot: 0 };
           AudioFX.sizzle();
         }
       } else if (!burger.closed) {
-        const droppedOnBurger = Math.hypot(burger.dragX - B_PLATE.cx, burger.dragY - (B_PLATE.cy - 40)) < 145;
-        if (!burger.moved || droppedOnBurger) {
-          if (t.kind === 'top_bun') {
-            burger.closed = true;
-            burger.stack.push({ type: 'top_bun', id: 'top_bun', color: t.color });
-            AudioFX.bell();
-          } else {
-            burger.stack.push({ type: t.kind, id: t.id, color: t.color });
-            AudioFX.click();
-          }
+        if (!burger.moved || Math.hypot(burger.dragX - B_PLATE.cx, burger.dragY - (B_PLATE.cy - 40)) < 145) {
+          if (t.kind === 'top_bun') { burger.closed = true; burger.stack.push({ type: 'top_bun', id: 'top_bun', color: t.color }); AudioFX.bell(); }
+          else { burger.stack.push({ type: t.kind, id: t.id, color: t.color }); AudioFX.click(); }
         }
       }
       return;
     }
-
     if (!burger.draggingPanItem || !burger.panItem) return;
     burger.draggingPanItem = false;
-
-    if (!burger.moved) {
-      const p = burger.panItem;
-      p.side = p.side === 0 ? 1 : 0; p.vy = -440; p.vrot = 11; AudioFX.flip();
-      return;
-    }
-
+    if (!burger.moved) { const p = burger.panItem; p.side = p.side === 0 ? 1 : 0; p.vy = -440; p.vrot = 11; AudioFX.flip(); return; }
     if (!burger.closed && Math.hypot(burger.panItem.x - B_PLATE.cx, burger.panItem.y - (B_PLATE.cy - 40)) < 145) {
       const avg = (burger.panItem.cook[0] + burger.panItem.cook[1]) / 2;
-      burger.stack.push({
-        type: burger.panItem.type, id: burger.panItem.type, cookAvg: avg,
-        color: burger.panItem.type === 'patty' ? lerpHex('#d46a6a', '#6b361a', Math.min(1, avg / 0.72)) : lerpHex('#e66c5c', '#9c2d19', Math.min(1, avg / 0.72))
-      });
+      burger.stack.push({ type: burger.panItem.type, id: burger.panItem.type, cookAvg: avg, color: burger.panItem.type === 'patty' ? lerpHex('#d46a6a', '#6b361a', Math.min(1, avg / 0.72)) : lerpHex('#e66c5c', '#9c2d19', Math.min(1, avg / 0.72)) });
       burger.panItem = null; AudioFX.click();
-    } else {
-      burger.panItem.x = PAN.cx; burger.panItem.y = PAN.cy - 20; burger.panItem.vy = 90;
-    }
+    } else { burger.panItem.x = PAN.cx; burger.panItem.y = PAN.cy - 20; burger.panItem.vy = 90; }
   }
   burgerCanvas.addEventListener('pointerup', endBurgerPointer);
   burgerCanvas.addEventListener('pointercancel', endBurgerPointer);
 
-  // --- СОБЫТИЯ 3: ГЛАЗУРЬ ---
   glazeCanvas.addEventListener('pointerdown', e => {
     if (!fry.finished || !fry.pastry || fry.pastry.type !== 'sweet') return;
     const pt = getCanvasCoords(glazeCanvas, e);
-    if (Math.hypot(pt.x - dip.x, pt.y - dip.y) <= 95) {
-      glazeCanvas.setPointerCapture(e.pointerId);
-      dip.dragging = true; dip.lastDippedId = null; AudioFX.click();
-    }
+    if (Math.hypot(pt.x - dip.x, pt.y - dip.y) <= 95) { glazeCanvas.setPointerCapture(e.pointerId); dip.dragging = true; dip.lastDippedId = null; AudioFX.click(); }
   });
   glazeCanvas.addEventListener('pointermove', e => {
     if (!dip.dragging) return;
@@ -465,7 +485,6 @@ const KitchenPhysics = (() => {
   glazeCanvas.addEventListener('pointerup', () => { dip.dragging = false; dip.scale = 0.95; });
   glazeCanvas.addEventListener('pointercancel', () => { dip.dragging = false; dip.scale = 0.95; });
 
-  // --- СОБЫТИЯ 4: ПОСЫПКА ---
   topCanvas.addEventListener('pointerdown', e => {
     const pt = getCanvasCoords(topCanvas, e);
     top.pointerX = pt.x; top.pointerY = pt.y;
@@ -485,7 +504,6 @@ const KitchenPhysics = (() => {
   topCanvas.addEventListener('pointerup', () => { top.pointerDown = false; });
   topCanvas.addEventListener('pointercancel', () => { top.pointerDown = false; });
 
-  // --- СОБЫТИЯ 5: БАР ---
   drinkCanvas.addEventListener('pointerdown', e => {
     const pt = getCanvasCoords(drinkCanvas, e);
     if (!unlockedProvider().orderTaken) return;
@@ -574,14 +592,14 @@ const KitchenPhysics = (() => {
 
     if (top.pointerDown && top.toolItem && fry.finished) {
       top.emitTick += dt;
-      if (top.emitTick >= (top.toolType === 'syrup' ? 0.03 : 0.045)) {
+      if (top.emitTick >= (top.toolType === 'syrup' ? 0.025 : 0.045)) {
         top.emitTick = 0;
         if (top.toolType === 'syrup') {
-          top.falling.push({ type: 'syrup', id: top.toolItem.id, color: top.toolItem.color, x: top.pointerX + (Math.random() - 0.5) * 6, y: Math.min(205, top.pointerY + 34), vx: (Math.random() - 0.5) * 20, vy: 160, r: 5.5 });
+          top.falling.push({ type: 'syrup', id: top.toolItem.id, color: top.toolItem.color, x: top.pointerX + (Math.random() - 0.5) * 4, y: Math.min(240, top.pointerY + 38), vx: (Math.random() - 0.5) * 16, vy: 180, r: 5 });
           if (Math.random() < 0.35) AudioFX.pour();
         } else {
           const cols = top.toolItem.colors;
-          for (let k = 0; k < 2; k++) top.falling.push({ type: 'sprinkle', id: top.toolItem.id, color: cols[Math.floor(Math.random() * cols.length)], x: top.pointerX + (Math.random() - 0.5) * 28, y: Math.min(205, top.pointerY + 30), vx: (Math.random() - 0.5) * 60, vy: 90 + Math.random() * 50, rot: Math.random() * Math.PI, vrot: (Math.random() - 0.5) * 8, r: 4 });
+          for (let k = 0; k < 2; k++) top.falling.push({ type: 'sprinkle', id: top.toolItem.id, color: cols[Math.floor(Math.random() * cols.length)], x: top.pointerX + (Math.random() - 0.5) * 28, y: Math.min(240, top.pointerY + 34), vx: (Math.random() - 0.5) * 60, vy: 95 + Math.random() * 50, rot: Math.random() * Math.PI, vrot: (Math.random() - 0.5) * 8, r: 4 });
           AudioFX.sprinkle();
         }
       }
@@ -590,7 +608,7 @@ const KitchenPhysics = (() => {
       const p = top.falling[i]; p.vy += 860 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
       if (p.rot !== undefined) p.rot += p.vrot * dt;
       const nx = (p.x - DISH.cx) / (DISH.rx - 14), ny = (p.y - DISH.cy) / (DISH.ry - 12);
-      if (nx * nx + ny * ny <= 1 && p.y >= DISH.cy - DISH.ry + 14 && Math.random() < 0.42) {
+      if (nx * nx + ny * ny <= 1 && p.y >= DISH.cy - DISH.ry + 14 && Math.random() < 0.45) {
         if (p.type === 'syrup') { if (top.stuckSyrup.length < 180) top.stuckSyrup.push(p); }
         else { if (top.stuckSprinkles.length < 220) top.stuckSprinkles.push(p); }
         top.falling.splice(i, 1); continue;
@@ -632,12 +650,12 @@ const KitchenPhysics = (() => {
 
   function renderFry() {
     const ctx = fryCtx; ctx.clearRect(0, 0, W, H); drawKitchenBackdrop(ctx, 178);
-    const { orderTaken, showHints } = unlockedProvider();
+    const { orderTaken, showHints, currentOrder } = unlockedProvider();
     const bins = getFryBins();
     for (const b of bins) {
       const bg = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
       bg.addColorStop(0, '#eef9ff'); bg.addColorStop(0.7, '#c2e4f5'); bg.addColorStop(1, '#8fbcd4');
-      ctx.fillStyle = bg; ctx.strokeStyle = '#5a8fa8'; ctx.lineWidth = 3;
+      ctx.fillStyle = bg; ctx.strokeStyle = '#1e2d3b'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 12); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#dff5ff'; ctx.beginPath(); ctx.roundRect(b.x + 7, b.y + 7, b.w - 14, b.h - 30, 8); ctx.fill();
       drawPastryShape(ctx, b.pastry, 0, b.x + b.w / 2, b.y + 38, 0.31, 0.31, 0);
@@ -661,32 +679,36 @@ const KitchenPhysics = (() => {
 
     if (fry.pastry && fry.finished) {
       drawPastryShape(ctx, fry.pastry, (fry.cook[0] + fry.cook[1]) / 2, PLATE.cx, PLATE.cy - 4, 0.78, 0.78, 0);
-    } else if (showHints && !fry.onGrill && !fry.draggingFromBin && orderTaken) {
-      drawGuideArrow(ctx, bins[0].x + bins[0].w / 2, bins[0].y + bins[0].h + 8, FRYER.cx, FRYER.cy - 20);
     }
-
     for (const p of fry.particles) { ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); }
 
-    // Перетаскиваемая выпечка ВСЕГДА поверх тарелки!
     if (fry.pastry && fry.onGrill) {
       drawPastryShape(ctx, fry.pastry, fry.cook[fry.side], fry.x, fry.y, fry.scaleX, fry.scaleY, fry.rot);
-      if (showHints && fry.cook[0] >= 0.58 && fry.cook[1] >= 0.58 && !fry.dragging) drawGuideArrow(ctx, FRYER.cx + 120, FRYER.cy, PLATE.cx - 80, PLATE.cy);
     }
     if (fry.draggingFromBin) drawPastryShape(ctx, fry.draggingFromBin, 0, fry.x, fry.y, 0.85, 0.85, 0);
+
+    // ОБУЧЕНИЕ НА ФРИТЮРЕ (ТОЧНО ПО ЗАКАЗУ!)
+    if (showHints && orderTaken && currentOrder && currentOrder.pastryId) {
+      const targetBin = bins.find(b => b.pastry.id === currentOrder.pastryId);
+      if (!fry.onGrill && !fry.finished && !fry.draggingFromBin && targetBin) {
+        drawHighlightRing(ctx, targetBin.x + targetBin.w / 2, targetBin.y + targetBin.h / 2, 46);
+        drawGuideArrow(ctx, targetBin.x + targetBin.w / 2, targetBin.y + targetBin.h + 8, FRYER.cx, FRYER.cy - 20);
+      } else if (fry.onGrill && fry.side === 0 && fry.cook[0] >= 0.58) {
+        drawHighlightRing(ctx, fry.x, fry.y, 68);
+      } else if (fry.onGrill && fry.cook[0] >= 0.58 && fry.cook[1] >= 0.58 && !fry.dragging) {
+        drawGuideArrow(ctx, FRYER.cx + 100, FRYER.cy, PLATE.cx - 60, PLATE.cy);
+      }
+    }
   }
 
   function renderBurger() {
     const ctx = burgerCtx; ctx.clearRect(0, 0, W, H); drawKitchenBackdrop(ctx, 162);
-
-    // Верхняя полка с красивыми иконками ингредиентов
     for (const t of getBurgerTools()) {
       const bg = ctx.createLinearGradient(t.x, t.y, t.x, t.y + t.h);
       bg.addColorStop(0, '#ffffff'); bg.addColorStop(1, '#d9f2fc');
-      ctx.fillStyle = bg; ctx.strokeStyle = '#5da4c7'; ctx.lineWidth = 3;
+      ctx.fillStyle = bg; ctx.strokeStyle = '#1e2d3b'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.roundRect(t.x, t.y, t.w, t.h, 12); ctx.fill(); ctx.stroke();
-
       drawBurgerIngredient(ctx, t.kind, t.id, t.color, t.x + t.w / 2, t.y + 32, 0.52, 0);
-
       ctx.fillStyle = '#0d5687'; ctx.beginPath(); ctx.roundRect(t.x + 6, t.y + t.h - 20, t.w - 12, 16, 8); ctx.fill();
       ctx.fillStyle = '#ffffff'; ctx.font = '900 10px Nunito, sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(t.name, t.x + t.w / 2, t.y + t.h - 8);
@@ -696,7 +718,6 @@ const KitchenPhysics = (() => {
     drawCookMeter(ctx, 32, 118, 'Сковорода 1', p ? p.cook[0] : 0, p && p.side === 0);
     drawCookMeter(ctx, 250, 118, 'Сковорода 2', p ? p.cook[1] : 0, p && p.side === 1);
 
-    // Плита и сковородка
     ctx.fillStyle = '#476578'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.roundRect(45, 186, 340, 226, 20); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = '#ff5722'; ctx.lineWidth = 8;
@@ -705,48 +726,23 @@ const KitchenPhysics = (() => {
     ctx.fillStyle = '#2e3b42'; ctx.strokeStyle = '#90a4ae'; ctx.lineWidth = 6;
     ctx.beginPath(); ctx.arc(PAN.cx, PAN.cy, PAN.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
-    // Тарелка и бургер справа (рисуем ДО перетаскиваемых предметов!)
     ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#70c8eb'; ctx.lineWidth = 5;
     ctx.beginPath(); ctx.ellipse(B_PLATE.cx, B_PLATE.cy + 14, 122, 54, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-    ctx.fillStyle = '#e6a045'; ctx.strokeStyle = '#4a260a'; ctx.lineWidth = 4;
+    ctx.fillStyle = '#e6a045'; ctx.strokeStyle = '#331906'; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.roundRect(B_PLATE.cx - 72, B_PLATE.cy - 8, 144, 28, 12); ctx.fill(); ctx.stroke();
 
     let curY = B_PLATE.cy - 12;
     for (const layer of burger.stack) {
       ctx.strokeStyle = '#381a08'; ctx.lineWidth = 3.5;
-      if (layer.type === 'patty') {
-        ctx.fillStyle = layer.color; ctx.beginPath(); ctx.roundRect(B_PLATE.cx - 70, curY - 22, 140, 24, 11); ctx.fill(); ctx.stroke();
-        curY -= 22;
-      } else if (layer.type === 'bacon') {
-        ctx.fillStyle = layer.color; ctx.beginPath(); ctx.roundRect(B_PLATE.cx - 68, curY - 12, 136, 14, 6); ctx.fill(); ctx.stroke();
-        ctx.strokeStyle = '#ffd9cc'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(B_PLATE.cx - 58, curY - 5); ctx.lineTo(B_PLATE.cx + 58, curY - 5); ctx.stroke();
-        curY -= 12;
-      } else if (layer.type === 'cheese') {
-        ctx.fillStyle = layer.color;
-        ctx.beginPath(); ctx.moveTo(B_PLATE.cx - 74, curY - 10); ctx.lineTo(B_PLATE.cx + 74, curY - 10); ctx.lineTo(B_PLATE.cx + 62, curY + 4); ctx.lineTo(B_PLATE.cx - 62, curY + 4); ctx.closePath(); ctx.fill(); ctx.stroke();
-        curY -= 10;
-      } else if (layer.type === 'sauce') {
-        ctx.fillStyle = layer.color; ctx.beginPath(); ctx.roundRect(B_PLATE.cx - 62, curY - 9, 124, 10, 5); ctx.fill();
-        curY -= 9;
-      } else if (layer.type === 'top_bun') {
-        drawBurgerIngredient(ctx, 'top_bun', 'top_bun', layer.color, B_PLATE.cx, curY - 14, 1.64, 0);
-        curY -= 40;
-      }
+      if (layer.type === 'patty') { ctx.fillStyle = layer.color; ctx.beginPath(); ctx.roundRect(B_PLATE.cx - 70, curY - 22, 140, 24, 11); ctx.fill(); ctx.stroke(); curY -= 22; }
+      else if (layer.type === 'bacon') { ctx.fillStyle = layer.color; ctx.beginPath(); ctx.roundRect(B_PLATE.cx - 68, curY - 12, 136, 14, 6); ctx.fill(); ctx.stroke(); curY -= 12; }
+      else if (layer.type === 'cheese') { ctx.fillStyle = layer.color; ctx.beginPath(); ctx.moveTo(B_PLATE.cx - 74, curY - 10); ctx.lineTo(B_PLATE.cx + 74, curY - 10); ctx.lineTo(B_PLATE.cx + 62, curY + 4); ctx.lineTo(B_PLATE.cx - 62, curY + 4); ctx.closePath(); ctx.fill(); ctx.stroke(); curY -= 10; }
+      else if (layer.type === 'sauce') { ctx.fillStyle = layer.color; ctx.beginPath(); ctx.roundRect(B_PLATE.cx - 62, curY - 9, 124, 10, 5); ctx.fill(); curY -= 9; }
+      else if (layer.type === 'top_bun') { drawBurgerIngredient(ctx, 'top_bun', 'top_bun', layer.color, B_PLATE.cx, curY - 14, 1.64, 0); curY -= 40; }
     }
-
     for (const pt of burger.particles) { ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill(); }
-
-    // ПРЕДМЕТЫ В РУКАХ И НА СКОВОРОДЕ — ВСЕГДА ПОВЕРХ ТАРЕЛКИ!
-    if (p) {
-      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
-      drawBurgerIngredient(ctx, 'raw', p.type, '', 0, 0, 1.1, p.cook[p.side]);
-      ctx.restore();
-    }
-    if (burger.draggingTool) {
-      const t = burger.draggingTool;
-      drawBurgerIngredient(ctx, t.kind, t.id, t.color, burger.dragX, burger.dragY, 1.0, 0);
-    }
+    if (p) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); drawBurgerIngredient(ctx, 'raw', p.type, '', 0, 0, 1.1, p.cook[p.side]); ctx.restore(); }
+    if (burger.draggingTool) drawBurgerIngredient(ctx, burger.draggingTool.kind, burger.draggingTool.id, burger.draggingTool.color, burger.dragX, burger.dragY, 1.0, 0);
   }
 
   function drawCookMeter(ctx, x, y, label, val, isActive) {
@@ -770,7 +766,7 @@ const KitchenPhysics = (() => {
     for (const b of bowls) {
       const bowlG = ctx.createLinearGradient(b.cx - b.rx, b.cy, b.cx + b.rx, b.cy);
       bowlG.addColorStop(0, '#d5f1ff'); bowlG.addColorStop(0.5, '#ffffff'); bowlG.addColorStop(1, '#b5dff2');
-      ctx.fillStyle = bowlG; ctx.strokeStyle = '#5ab4db'; ctx.lineWidth = 4;
+      ctx.fillStyle = bowlG; ctx.strokeStyle = '#1e2d3b'; ctx.lineWidth = 3.5;
       ctx.beginPath(); ctx.ellipse(b.cx, b.cy + 6, b.rx + 4, b.ry + 4, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       const gg = ctx.createRadialGradient(b.cx - 18, b.cy - 12, 8, b.cx, b.cy, b.rx);
       gg.addColorStop(0, b.glaze.lightColor); gg.addColorStop(0.65, b.glaze.color); gg.addColorStop(1, b.glaze.color);
@@ -784,37 +780,58 @@ const KitchenPhysics = (() => {
       ctx.fillStyle = '#0b5e94'; ctx.font = '900 17px Nunito, sans-serif'; ctx.textAlign = 'center';
       ctx.fillText('Сначала пожарьте сладкую выпечку во фритюре!', W / 2, 134); return;
     }
-    if (unlockedProvider().showHints && !fry.glaze && !dip.dragging && bowls.length > 0) drawGuideArrow(ctx, W / 2, 165, bowls[0].cx, bowls[0].cy - 45);
+
+    const { showHints, currentOrder } = unlockedProvider();
+    if (showHints && currentOrder && currentOrder.glazeId && (!fry.glaze || fry.glaze.id !== currentOrder.glazeId) && !dip.dragging) {
+      const tb = bowls.find(b => b.glaze.id === currentOrder.glazeId);
+      if (tb) {
+        drawHighlightRing(ctx, tb.cx, tb.cy, 62);
+        drawGuideArrow(ctx, W / 2, 165, tb.cx, tb.cy - 45);
+      }
+    }
+
     drawPastryShape(ctx, fry.pastry, (fry.cook[0] + fry.cook[1]) / 2, dip.x, dip.y, dip.scale, dip.scale, 0, fry.glaze);
     for (const d of dip.drips) { ctx.fillStyle = d.color; ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill(); }
   }
 
+  // --- СТАНЦИЯ ПОСЫПКИ (КОПИЯ ПО СТИЛИЗАЦИИ PAPA'S DONUTERIA) ---
   function renderTop() {
-    const ctx = topCtx; ctx.clearRect(0, 0, W, H); drawKitchenBackdrop(ctx, 148);
-    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#6ec4e8'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.roundRect(36, 106, 256, 12, 6); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.roundRect(402, 106, 322, 12, 6); ctx.fill(); ctx.stroke();
+    const ctx = topCtx; ctx.clearRect(0, 0, W, H);
 
-    for (const si of getTopShelfItems()) {
+    // Глубокий синий глянцевый фон как на скриншоте
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#0055cc'); bg.addColorStop(0.55, '#0b78e3'); bg.addColorStop(1, '#0042a6');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+    // Две объёмные голубые полки с тенью
+    [94, 198].forEach(sy => {
+      ctx.fillStyle = 'rgba(0, 20, 60, 0.35)';
+      ctx.beginPath(); ctx.roundRect(64, sy + 8, W - 128, 18, 9); ctx.fill();
+      const sg = ctx.createLinearGradient(0, sy, 0, sy + 18);
+      sg.addColorStop(0, '#85e3ff'); sg.addColorStop(0.5, '#24a8f0'); sg.addColorStop(1, '#0e6ebd');
+      ctx.fillStyle = sg; ctx.strokeStyle = '#0c2d59'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.roundRect(58, sy, W - 116, 18, 9); ctx.fill(); ctx.stroke();
+    });
+
+    const shelfItems = getTopShelfItems();
+    for (const si of shelfItems) {
       const selected = top.toolItem && top.toolItem.id === si.item.id;
-      ctx.save(); if (selected) ctx.globalAlpha = 0.3;
-      if (si.type === 'syrup') {
-        ctx.fillStyle = '#e5f8ff'; ctx.strokeStyle = '#0c5c8f'; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.moveTo(si.x + 17, si.y + 18); ctx.lineTo(si.x + 33, si.y + 18); ctx.lineTo(si.x + 27, si.y); ctx.lineTo(si.x + 23, si.y); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = si.item.color; ctx.beginPath(); ctx.roundRect(si.x + 4, si.y + 18, si.w - 8, si.h - 18, 12); ctx.fill(); ctx.stroke();
-      } else {
-        ctx.fillStyle = '#9ecae0'; ctx.strokeStyle = '#0c5c8f'; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.roundRect(si.x + 8, si.y, si.w - 16, 16, 6); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.beginPath(); ctx.roundRect(si.x + 4, si.y + 16, si.w - 8, si.h - 16, 12); ctx.fill(); ctx.stroke();
-      }
-      ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(si.item.icon, si.x + si.w / 2, si.y + 48);
-      ctx.fillStyle = '#094e7a'; ctx.font = '900 11px Nunito, sans-serif'; ctx.fillText(si.item.name, si.x + si.w / 2, si.y + si.h + 26);
+      ctx.save();
+      if (selected) ctx.globalAlpha = 0.25;
+      if (si.type === 'syrup') drawPapaBottle(ctx, si.x, si.y, si.w, si.h, si.item, false);
+      else drawPapaShaker(ctx, si.x, si.y, si.w, si.h, si.item, false);
       ctx.restore();
     }
 
-    ctx.fillStyle = '#4e7894'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.roundRect(175, 194, 410, 218, 20); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#f8fdff'; ctx.beginPath(); ctx.roundRect(192, 208, 376, 190, 12); ctx.fill();
+    // Металлическая решётка + белый пергамент внизу (как на скриншоте!)
+    ctx.fillStyle = '#b9d4e8'; ctx.strokeStyle = '#1b2b3a'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.roundRect(52, 240, W - 104, 184, 14); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#6f8ea6'; ctx.lineWidth = 3;
+    for (let x = 70; x < W - 65; x += 26) { ctx.beginPath(); ctx.moveTo(x, 242); ctx.lineTo(x - 14, 422); ctx.stroke(); }
+
+    // Белый пергамент поверх решётки
+    ctx.fillStyle = '#f9fcff'; ctx.strokeStyle = '#d3e3f0'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(80, 254, W - 160, 156, 8); ctx.fill(); ctx.stroke();
 
     if (!fry.finished || !fry.pastry || fry.pastry.type !== 'sweet') {
       ctx.fillStyle = '#0b5e94'; ctx.font = '900 17px Nunito, sans-serif'; ctx.textAlign = 'center';
@@ -826,22 +843,27 @@ const KitchenPhysics = (() => {
     for (const sp of top.stuckSprinkles) { ctx.save(); ctx.translate(sp.x, sp.y); ctx.rotate(sp.rot); ctx.fillStyle = sp.color; ctx.beginPath(); ctx.roundRect(-6, -2.5, 12, 5, 2.5); ctx.fill(); ctx.restore(); }
     for (const p of top.falling) { ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); }
 
-    if (top.toolItem) {
-      const bx = top.pointerX, by = Math.min(198, Math.max(85, top.pointerY));
-      ctx.save(); ctx.translate(bx, by);
-      if (top.pointerDown) ctx.rotate(Math.sin(performance.now() * 0.04) * 0.14);
-      if (top.toolType === 'syrup') {
-        ctx.fillStyle = top.toolItem.color; ctx.strokeStyle = '#0c5c8f'; ctx.lineWidth = 2.8;
-        ctx.beginPath(); ctx.roundRect(-20, -34, 40, 56, 12); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#e5f8ff'; ctx.beginPath(); ctx.moveTo(-9, 22); ctx.lineTo(9, 22); ctx.lineTo(3, 38); ctx.lineTo(-3, 38); ctx.closePath(); ctx.fill(); ctx.stroke();
-      } else {
-        ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#0c5c8f'; ctx.lineWidth = 2.8;
-        ctx.beginPath(); ctx.roundRect(-22, -34, 44, 54, 12); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#9ecae0'; ctx.beginPath(); ctx.roundRect(-16, 20, 32, 14, 5); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#0c5c8f'; for (let dx = -8; dx <= 8; dx += 8) { ctx.beginPath(); ctx.arc(dx, 27, 2, 0, Math.PI * 2); ctx.fill(); }
+    // ОБУЧЕНИЕ НА ПОСЫПКЕ (ПОКАЗЫВАЕМ КОНКРЕТНУЮ БУТЫЛОЧКУ ИЗ ЧЕКА!)
+    const { showHints, currentOrder } = unlockedProvider();
+    if (showHints && currentOrder) {
+      const needSyrup = currentOrder.syrupId && top.stuckSyrup.filter(s => s.id === currentOrder.syrupId).length < 10;
+      const needSpr = currentOrder.sprinkleId && top.stuckSprinkles.filter(s => s.id === currentOrder.sprinkleId).length < 12;
+      if (needSyrup) {
+        const si = shelfItems.find(x => x.type === 'syrup' && x.item.id === currentOrder.syrupId);
+        if (si && (!top.toolItem || top.toolItem.id !== si.item.id)) drawHighlightRing(ctx, si.x + si.w / 2, si.y + si.h / 2, 36);
+        else if (top.toolItem && top.toolItem.id === currentOrder.syrupId && !top.pointerDown) drawGuideArrow(ctx, DISH.cx, 230, DISH.cx, DISH.cy - 20);
+      } else if (needSpr) {
+        const si = shelfItems.find(x => x.type === 'sprinkle' && x.item.id === currentOrder.sprinkleId);
+        if (si && (!top.toolItem || top.toolItem.id !== si.item.id)) drawHighlightRing(ctx, si.x + si.w / 2, si.y + si.h / 2, 36);
+        else if (top.toolItem && top.toolItem.id === currentOrder.sprinkleId && !top.pointerDown) drawGuideArrow(ctx, DISH.cx, 230, DISH.cx, DISH.cy - 20);
       }
-      ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(top.toolItem.icon, 0, 2);
-      ctx.restore();
+    }
+
+    // Перевёрнутая бутылочка или шейкер в руках
+    if (top.toolItem) {
+      const bx = top.pointerX - 30, by = Math.min(200, Math.max(85, top.pointerY)) - 42;
+      if (top.toolType === 'syrup') drawPapaBottle(ctx, bx, by, 60, 86, top.toolItem, true);
+      else drawPapaShaker(ctx, bx, by, 66, 76, top.toolItem, true);
     }
   }
 
@@ -849,10 +871,11 @@ const KitchenPhysics = (() => {
     const ctx = drinkCtx; ctx.clearRect(0, 0, W, H); drawKitchenBackdrop(ctx, 215);
     const bodyG = ctx.createLinearGradient(0, 10, 0, 175);
     bodyG.addColorStop(0, '#ffffff'); bodyG.addColorStop(0.6, '#d9f2fc'); bodyG.addColorStop(1, '#a9d4e8');
-    ctx.fillStyle = bodyG; ctx.strokeStyle = '#5da4c7'; ctx.lineWidth = 4;
+    ctx.fillStyle = bodyG; ctx.strokeStyle = '#1e2d3b'; ctx.lineWidth = 3.5;
     ctx.beginPath(); ctx.roundRect(26, 10, W - 52, 168, 18); ctx.fill(); ctx.stroke();
 
-    getDrinkSlots().forEach((s, i) => {
+    const slots = getDrinkSlots();
+    slots.forEach((s, i) => {
       ctx.fillStyle = s.item.color; ctx.beginPath(); ctx.roundRect(s.x + 12, s.y + 8, s.w - 24, 72, 12); ctx.fill();
       ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 3; ctx.stroke();
       ctx.fillStyle = '#0d5687'; ctx.beginPath(); ctx.roundRect(s.x + 10, s.y + 88, s.w - 20, 22, 11); ctx.fill();
@@ -899,6 +922,21 @@ const KitchenPhysics = (() => {
     ctx.beginPath(); ctx.moveTo(cx - 8, targetY); ctx.lineTo(cx + cw + 8, targetY); ctx.stroke(); ctx.setLineDash([]);
     for (const l of drink.looseIce) { ctx.fillStyle = 'rgba(225,252,255,0.85)'; ctx.fillRect(l.x - 10, l.y - 10, 20, 20); }
     for (const s of drink.splashes) { ctx.fillStyle = s.color; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill(); }
+
+    // ОБУЧЕНИЕ В БАРЕ
+    const { showHints, currentOrder } = unlockedProvider();
+    if (showHints && currentOrder && currentOrder.drinkId) {
+      const targetSlot = slots.find(s => s.type === 'drink' && s.item.id === currentOrder.drinkId);
+      const iceSlot = slots.find(s => s.type === 'ice');
+      if (targetSlot && drink.level < 0.70) {
+        if (Math.abs(targetSlot.cx - (cx + cw / 2)) > 26) drawGuideArrow(ctx, cx + cw / 2, cy + 70, targetSlot.cx, cy + 70);
+        else drawHighlightRing(ctx, targetSlot.cx, targetSlot.btnY, 26);
+      } else if (iceSlot && drink.iceCubes.length < currentOrder.iceCount) {
+        if (Math.abs(iceSlot.cx - (cx + cw / 2)) > 26) drawGuideArrow(ctx, cx + cw / 2, cy + 70, iceSlot.cx, cy + 70);
+        else drawHighlightRing(ctx, iceSlot.cx, iceSlot.btnY, 26);
+      }
+    }
+
     ctx.fillStyle = '#085080'; ctx.font = '900 14px Nunito, sans-serif'; ctx.textAlign = 'left';
     ctx.fillText(`Наполнено: ${Math.round(drink.level * 100)}% (цель ~78%) • Льда: ${drink.iceCubes.length}`, 30, 428);
   }
@@ -941,6 +979,37 @@ const KitchenPhysics = (() => {
     return { fryScore, burgerScore, drinkScore };
   }
 
+  // Возвращаем подсказку для верхнего баннера обучения
+  function getTutorialText(station, order) {
+    if (!order) return '';
+    if (station === 'order') return '🎓 Обучение: Нажми «Принять заказ» на стойке!';
+    if (order.pastryId && !fry.finished) {
+      if (station !== 'fry') return '🎓 Перейди во вкладку «🔥 ФРИТЮР»';
+      if (!fry.onGrill) return '🎓 Перетащи Пончик из верхнего ящика во фритюр!';
+      if (fry.side === 0 && fry.cook[0] < 0.58) return '🎓 Жди, пока Сторона 1 дойдёт до зелёной зоны...';
+      if (fry.side === 0) return '🎓 Кликни по пончику, чтобы перевернуть его!';
+      if (fry.cook[1] < 0.58) return '🎓 Жди, пока Сторона 2 дойдёт до зелёной зоны...';
+      return '🎓 Отлично! Перетащи пончик из фритюра на тарелку справа!';
+    }
+    if (order.glazeId && (!fry.glaze || fry.glaze.id !== order.glazeId)) {
+      if (station !== 'glaze') return '🎓 Перейди во вкладку «🥣 ГЛАЗУРЬ»';
+      return '🎓 Схвати пончик и окуни его в подсвеченную миску с глазурью!';
+    }
+    const needSyr = order.syrupId && top.stuckSyrup.filter(s => s.id === order.syrupId).length < 10;
+    const needSpr = order.sprinkleId && top.stuckSprinkles.filter(s => s.id === order.sprinkleId).length < 12;
+    if (needSyr || needSpr) {
+      if (station !== 'top') return '🎓 Перейди во вкладку «✨ ПОСЫПКА»';
+      if (needSyr) return '🎓 Кликни по подсвеченной бутылочке сиропа на полке и полей пончик!';
+      return '🎓 Теперь выбери подсвеченную баночку посыпки и посыпь пончик!';
+    }
+    if (order.drinkId && (drink.level < 0.70 || drink.iceCubes.length < order.iceCount)) {
+      if (station !== 'drink') return '🎓 Перейди во вкладку «🧊 БАР»';
+      if (drink.level < 0.70) return '🎓 Перетащи стакан под подсвеченный краник и зажми кнопку ЛИТЬ до зелёной линии!';
+      return `🎓 Перетащи стакан под краник ЛЁД и нажми ЛЁД ${order.iceCount} раза!`;
+    }
+    return '🎓 Всё готово! Вернись во вкладку «🛎 ЗАЛ» и нажми «Отдать заказ»!';
+  }
+
   return {
     resetAll,
     trashFry() { fry.pastry = null; fry.glaze = null; fry.onGrill = false; fry.finished = false; fry.cook = [0, 0]; top.stuckSyrup = []; top.stuckSprinkles = []; top.actionOrder = []; },
@@ -948,6 +1017,7 @@ const KitchenPhysics = (() => {
     trashDrink() { drink.item = null; drink.level = 0; drink.iceCubes = []; drink.splashes = []; },
     setUnlockedProvider(fn) { unlockedProvider = fn; },
     setOnFryFinished(cb) { onFryFinishedCb = cb; },
+    getTutorialText,
     evaluateOrder,
     update,
     renderAll() { renderFry(); renderBurger(); renderGlaze(); renderTop(); renderDrink(); }
