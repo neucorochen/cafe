@@ -9,11 +9,26 @@ const GAME_DATA = {
     { name: 'Лимон', border: '#d98a00', top: '#ffb700', mid: '#ffe047', glow: '#fffbc2' }
   ],
 
+  // Фритюр: сладкая выпечка + закуски (картошка фри и креветки в панировке)
   pastries: [
-    { id: 'donut', name: 'Пончик', icon: '🍩', shape: 'donut', rawColor: '#f7e1b5', cookedColor: '#e59a3c', burntColor: '#5c3317', price: 65, unlockedByDefault: true, unlockCost: 0 },
-    { id: 'waffle', name: 'Вафля', icon: '🧇', shape: 'waffle', rawColor: '#f5e6bd', cookedColor: '#de9435', burntColor: '#572f14', price: 75, unlockedByDefault: true, unlockCost: 0 },
-    { id: 'pancake', name: 'Панкейк', icon: '🥞', shape: 'round', rawColor: '#faecc8', cookedColor: '#d9892e', burntColor: '#4f2a12', price: 95, unlockedByDefault: false, unlockCost: 220 },
-    { id: 'eclair', name: 'Эклер', icon: '🥖', shape: 'eclair', rawColor: '#f5dfad', cookedColor: '#d68a2c', burntColor: '#522c14', price: 115, unlockedByDefault: false, unlockCost: 340 }
+    { id: 'donut', name: 'Пончик', type: 'sweet', shape: 'donut', rawColor: '#f7e1b5', cookedColor: '#e59a3c', burntColor: '#5c3317', price: 65, unlockedByDefault: true, unlockCost: 0 },
+    { id: 'waffle', name: 'Вафля', type: 'sweet', shape: 'waffle', rawColor: '#f5e6bd', cookedColor: '#de9435', burntColor: '#572f14', price: 75, unlockedByDefault: true, unlockCost: 0 },
+    { id: 'fries', name: 'Фри', type: 'savory', shape: 'fries', rawColor: '#f5e8a6', cookedColor: '#f2b824', burntColor: '#6e4011', price: 70, unlockedByDefault: true, unlockCost: 0 },
+    { id: 'shrimp', name: 'Креветки', type: 'savory', shape: 'shrimp', rawColor: '#f7d2b5', cookedColor: '#eb8328', burntColor: '#5e290d', price: 95, unlockedByDefault: true, unlockCost: 0 },
+    { id: 'pancake', name: 'Панкейк', type: 'sweet', shape: 'round', rawColor: '#faecc8', cookedColor: '#d9892e', burntColor: '#4f2a12', price: 95, unlockedByDefault: false, unlockCost: 220 },
+    { id: 'eclair', name: 'Эклер', type: 'sweet', shape: 'eclair', rawColor: '#f5dfad', cookedColor: '#d68a2c', burntColor: '#522c14', price: 115, unlockedByDefault: false, unlockCost: 340 }
+  ],
+
+  // Ингредиенты для бургеров
+  burgerCheeses: [
+    { id: 'cheddar', name: 'Чеддер', color: '#ffb31a', unlockedByDefault: true, unlockCost: 0 },
+    { id: 'mozzarella', name: 'Моцарелла', color: '#fff4cc', unlockedByDefault: true, unlockCost: 0 }
+  ],
+
+  burgerSauces: [
+    { id: 'ketchup', name: 'Кетчуп', color: '#e62424', unlockedByDefault: true, unlockCost: 0 },
+    { id: 'cheese_sauce', name: 'Сырный', color: '#ffcb2b', unlockedByDefault: true, unlockCost: 0 },
+    { id: 'bbq', name: 'Барбекю', color: '#6b2c12', unlockedByDefault: false, unlockCost: 170 }
   ],
 
   drinks: [
@@ -43,8 +58,8 @@ const GAME_DATA = {
   ],
 
   upgrades: [
-    { id: 'grill_alarm', name: 'Звонок-таймер фритюра', icon: '🔔', cost: 160, desc: 'Звенит, когда сторона выпечки дошла до идеальной прожарки.' },
-    { id: 'auto_flip', name: 'Авто-переворот', icon: '🤖', cost: 340, desc: 'Сам переворачивает выпечку ровно в центре зелёной зоны!' },
+    { id: 'grill_alarm', name: 'Звонок-таймер', icon: '🔔', cost: 160, desc: 'Звенит, когда сторона выпечки или котлеты готова.' },
+    { id: 'auto_flip', name: 'Авто-переворот', icon: '🤖', cost: 340, desc: 'Сам переворачивает выпечку и котлеты в зелёной зоне!' },
     { id: 'fast_pour', name: 'Турбо-диспенсер', icon: '⚡', cost: 190, desc: 'Напитки наливаются на 60% быстрее.' },
     { id: 'aroma_chill', name: 'Арома-диффузор', icon: '🌊', cost: 270, desc: 'Терпение клиентов падает на 35% медленнее.' }
   ],
