@@ -99,35 +99,54 @@
   }
 
   function renderBurgerTicketSVG(layers) {
-    const h = 42 + layers.length * 14;
+    const h = 44 + layers.length * 16;
     let y = h - 18;
-    let svg = `<rect x="20" y="${y}" width="70" height="12" rx="5" fill="#e6a045" stroke="#381a08" stroke-width="2"/>`;
+    let svg = `<rect x="14" y="${y}" width="72" height="12" rx="5" fill="#e6a045" stroke="#381a08" stroke-width="2"/>`;
     y -= 2;
     for (const id of layers) {
-      if (id === 'patty') { y -= 12; svg += `<rect x="22" y="${y}" width="66" height="12" rx="5" fill="#6b361a" stroke="#381a08" stroke-width="2"/>`; }
-      else if (id === 'bacon') { y -= 8; svg += `<rect x="24" y="${y}" width="62" height="8" rx="3" fill="#9c2d19" stroke="#381a08" stroke-width="1.5"/>`; }
-      else if (id === 'cheddar' || id === 'mozzarella') {
+      let label = '';
+      if (id === 'patty') {
+        y -= 14; svg += `<rect x="16" y="${y}" width="68" height="13" rx="5" fill="#6b361a" stroke="#381a08" stroke-width="2"/>`;
+        label = 'Котл.';
+      } else if (id === 'bacon') {
+        y -= 10; svg += `<rect x="18" y="${y}" width="64" height="9" rx="4" fill="#9c2d19" stroke="#381a08" stroke-width="1.5"/><line x1="22" y1="${y + 4.5}" x2="78" y2="${y + 4.5}" stroke="#ffd9cc" stroke-width="2"/>`;
+        label = 'Бекон';
+      } else if (id === 'cheddar' || id === 'mozzarella') {
         const col = id === 'cheddar' ? '#ffb31a' : '#fff4cc';
-        y -= 7; svg += `<rect x="18" y="${y}" width="74" height="7" rx="2" fill="${col}" stroke="#381a08" stroke-width="1.5"/>`;
+        y -= 9; svg += `<polygon points="12,${y} 88,${y} 82,${y + 8} 18,${y + 8}" fill="${col}" stroke="#7a4b08" stroke-width="1.5"/>`;
+        label = id === 'cheddar' ? 'Чеддер' : 'Моцар.';
       } else {
         const s = GAME_DATA.burgerSauces.find(x => x.id === id);
-        y -= 6; svg += `<rect x="26" y="${y}" width="58" height="6" rx="3" fill="${s ? s.color : '#f00'}"/>`;
+        y -= 8; svg += `<rect x="20" y="${y}" width="60" height="7" rx="3.5" fill="${s ? s.color : '#f00'}"/>`;
+        label = s ? s.name : 'Соус';
       }
+      svg += `<text x="94" y="${y + 8}" font-size="9" font-weight="900" fill="#0b5587" font-family="Nunito,sans-serif">${label}</text>`;
     }
-    svg += `<path d="M 20 ${y} A 35 22 0 0 1 90 ${y} Z" fill="#e6a045" stroke="#381a08" stroke-width="2"/>`;
-    return `<div class="ticket-visual-block"><svg width="110" height="${h}" viewBox="0 0 110 ${h}">${svg}</svg></div>`;
+    svg += `<path d="M 14 ${y} A 36 22 0 0 1 86 ${y} Z" fill="#e6a045" stroke="#381a08" stroke-width="2"/>`;
+    return `<div class="ticket-visual-block"><svg width="142" height="${h}" viewBox="0 0 142 ${h}">${svg}</svg></div>`;
   }
 
   function renderDrinkTicketSVG(drink, iceCount) {
     let iceSvg = '';
-    for (let i = 0; i < iceCount; i++) {
-      iceSvg += `<rect x="${20 + (i % 2) * 14}" y="${16 + Math.floor(i / 2) * 10}" width="10" height="10" rx="2" fill="rgba(255,255,255,0.85)" stroke="#5cc9f0" stroke-width="1.5"/>`;
+    if (iceCount > 0) {
+      for (let i = 0; i < iceCount; i++) {
+        iceSvg += `<rect x="${20 + (i % 2) * 14}" y="${22 + Math.floor(i / 2) * 11}" width="11" height="11" rx="2.5" fill="rgba(255,255,255,0.88)" stroke="#38b6ff" stroke-width="1.5"/>`;
+      }
     }
+    const iceBadge = iceCount > 0 ? `🧊 ×${iceCount}` : '🚫 Без льда';
     return `<div class="ticket-visual-block">
-      <svg width="64" height="62" viewBox="0 0 64 62">
-        <polygon points="12,8 52,8 46,56 18,56" fill="${drink.color}" stroke="#0b5a8f" stroke-width="2.5"/>
-        ${iceSvg}
-      </svg>
+      <div class="ticket-row" style="gap:8px;">
+        <svg width="64" height="64" viewBox="0 0 64 64">
+          <polygon points="10,6 54,6 48,58 16,58" fill="#e8fbff" stroke="#5da4c7" stroke-width="2.5"/>
+          <polygon points="13,18 51,18 46,56 18,56" fill="${drink.color}"/>
+          <rect x="16" y="10" width="5" height="44" rx="2" fill="rgba(255,255,255,0.45)"/>
+          ${iceSvg}
+        </svg>
+        <div style="text-align:left;font-size:11px;line-height:1.35;">
+          <div>${drink.icon} ${drink.name}</div>
+          <div style="color:#0b73b8;">${iceBadge}</div>
+        </div>
+      </div>
     </div>`;
   }
 
