@@ -42,7 +42,7 @@
     sprinkles: GAME_DATA.sprinkles.filter(sp => state.unlockedSprinkles.includes(sp.id)),
     burgerSauces: GAME_DATA.burgerSauces.filter(bs => state.unlockedBurgerSauces.includes(bs.id)),
     orderTaken: run.orderTaken,
-    showHints: state.day === 1 && run.ordersDone === 0
+    showHints: state.day === 1 && run.ordersDone === 0,
     currentOrder: run.customer ? run.customer.order : null
   }));
 
@@ -66,7 +66,6 @@
     <circle cx="100" cy="54" r="42" fill="url(#h_${uid})" stroke="${pal.border}" stroke-width="5"/><ellipse cx="100" cy="34" rx="25" ry="15" fill="url(#g_${uid})"/></svg>`;
   }
 
-  // --- ГРАФИЧЕСКИЙ ЧЕК (SVG БЕЗ ТЕКСТА) ---
   function renderPastryTicketSVG(pastry, glaze, syrup, sprinkle) {
     let baseSvg = '';
     if (pastry.shape === 'donut') {
@@ -186,9 +185,9 @@
     const bSauces = GAME_DATA.burgerSauces.filter(bs => state.unlockedBurgerSauces.includes(bs.id));
 
     const palette = GAME_DATA.buddyPalettes[Math.floor(Math.random() * GAME_DATA.buddyPalettes.length)];
-
     const isTut = state.day === 1 && run.ordersDone === 0;
     let order;
+
     if (isTut) {
       order = {
         pastryId: 'donut',
@@ -200,37 +199,33 @@
         iceCount: 2
       };
     } else {
-      // ... ваш существующий код генерации случайного order ...
+      const wantsPastry = Math.random() < 0.65;
+      const wantsBurger = !wantsPastry || Math.random() < 0.55;
+      const wantsDrink = Math.random() < 0.72;
+      const chosenPastry = wantsPastry ? pastries[Math.floor(Math.random() * pastries.length)] : null;
+      const isSweet = chosenPastry && chosenPastry.type === 'sweet';
+
+      let burgerLayers = null;
+      if (wantsBurger) {
+        burgerLayers = ['patty'];
+        burgerLayers.push(GAME_DATA.burgerCheeses[Math.floor(Math.random() * GAME_DATA.burgerCheeses.length)].id);
+        if (Math.random() < 0.45) burgerLayers.push('patty');
+        if (Math.random() < 0.5) burgerLayers.push('bacon');
+        if (Math.random() < 0.8) burgerLayers.push(bSauces[Math.floor(Math.random() * bSauces.length)].id);
+      }
+
+      order = {
+        pastryId: chosenPastry ? chosenPastry.id : null,
+        glazeId: (isSweet && Math.random() < 0.75) ? glazes[Math.floor(Math.random() * glazes.length)].id : null,
+        syrupId: (isSweet && Math.random() < 0.65) ? syrups[Math.floor(Math.random() * syrups.length)].id : null,
+        sprinkleId: (isSweet && Math.random() < 0.70) ? sprinkles[Math.floor(Math.random() * sprinkles.length)].id : null,
+        burgerLayers,
+        drinkId: wantsDrink ? drinks[Math.floor(Math.random() * drinks.length)].id : null,
+        iceCount: wantsDrink ? (Math.random() < 0.25 ? 0 : 1 + Math.floor(Math.random() * 4)) : 0
+      };
     }
 
-    const wantsPastry = Math.random() < 0.65;
-    const wantsBurger = !wantsPastry || Math.random() < 0.55;
-    const wantsDrink = Math.random() < 0.72;
-
-    const chosenPastry = wantsPastry ? pastries[Math.floor(Math.random() * pastries.length)] : null;
-    const isSweet = chosenPastry && chosenPastry.type === 'sweet';
-
-    // Генерация слоёв бургера (1 или 2 котлеты, бекон, сыр, соус)
-    let burgerLayers = null;
-    if (wantsBurger) {
-      burgerLayers = ['patty'];
-      burgerLayers.push(GAME_DATA.burgerCheeses[Math.floor(Math.random() * GAME_DATA.burgerCheeses.length)].id);
-      if (Math.random() < 0.45) burgerLayers.push('patty'); // Двойная котлета!
-      if (Math.random() < 0.5) burgerLayers.push('bacon'); // Бекон!
-      if (Math.random() < 0.8) burgerLayers.push(bSauces[Math.floor(Math.random() * bSauces.length)].id);
-    }
-
-    const order = {
-      pastryId: chosenPastry ? chosenPastry.id : null,
-      glazeId: (isSweet && Math.random() < 0.75) ? glazes[Math.floor(Math.random() * glazes.length)].id : null,
-      syrupId: (isSweet && Math.random() < 0.65) ? syrups[Math.floor(Math.random() * syrups.length)].id : null,
-      sprinkleId: (isSweet && Math.random() < 0.70) ? sprinkles[Math.floor(Math.random() * sprinkles.length)].id : null,
-      burgerLayers,
-      drinkId: wantsDrink ? drinks[Math.floor(Math.random() * drinks.length)].id : null,
-      iceCount: wantsDrink ? (Math.random() < 0.25 ? 0 : 1 + Math.floor(Math.random() * 4)) : 0
-    };
-
-    let maxPatience = 95;
+    let maxPatience = isTut ? 180 : 95;
     if (hasDecor('orbs')) maxPatience *= 1.2;
     if (hasUpgrade('aroma_chill')) maxPatience *= 1.35;
 
@@ -398,6 +393,10 @@
   el.btnSound.onclick = () => { el.btnSound.textContent = AudioFX.toggleMute() ? '🔇' : '🔊'; };
   el.btnResetSave.onclick = () => { if (!confirm('Сбросить весь прогресс кафе?')) return; Object.assign(state, Storage.reset()); renderDecor(); updateHUD(); renderShop(); };
 
+  const tutBanner = document.createElement('div');
+  tutBanner.className = 'tutorial-banner hidden';
+  document.querySelector('.stage-container').appendChild(tutBanner);
+
   function tick(now) {
     const dt = Math.min(0.05, (now - lastFrame) / 1000); lastFrame = now;
     if (run.active && run.customer && !run.showingResult) {
@@ -411,20 +410,18 @@
         run.ordersDone += 1; updateHUD(); switchStation('order'); spawnNextCustomer();
       }
     }
-    KitchenPhysics.update(dt, hasUpgrade);
-    KitchenPhysics.renderAll();
+
     if (run.active && state.day === 1 && run.ordersDone === 0 && run.customer && !run.showingResult) {
       tutBanner.textContent = KitchenPhysics.getTutorialText(run.station, run.customer.order);
       tutBanner.classList.remove('hidden');
     } else {
       tutBanner.classList.add('hidden');
     }
+
+    KitchenPhysics.update(dt, hasUpgrade);
+    KitchenPhysics.renderAll();
     requestAnimationFrame(tick);
   }
-
-const tutBanner = document.createElement('div');
-  tutBanner.className = 'tutorial-banner hidden';
-  document.querySelector('.stage-container').appendChild(tutBanner);
 
   initBubbles(); renderDecor(); updateHUD(); requestAnimationFrame(tick);
 })();
