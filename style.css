@@ -350,6 +350,75 @@ canvas { width: 100%; max-width: 760px; height: auto; border-radius: 14px; borde
 
 @media (max-width: 860px) {
   .papa-bottom-bar { grid-template-columns: repeat(3, 1fr); }
+  /* === СТИЛИЗАЦИЯ ЧЕКА И ОБУЧЕНИЯ === */
+.ticket-paper {
+  position: relative;
+  background: #ffffff;
+  border: 3px solid #1e2d3b;
+  border-radius: 10px;
+  padding: 10px 8px;
+  box-shadow: 0 6px 16px rgba(10, 45, 80, 0.28);
+}
+
+.ticket-header {
+  position: relative;
+  border-bottom: 2px dashed #b8d8eb;
+  padding-bottom: 6px;
+  margin-bottom: 4px;
+}
+
+.ticket-header::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #666, #111);
+  border: 2px solid #999;
+}
+
+#ticketNum {
+  color: #e62e3d;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.ticket-visual-block {
+  background: #f4fbff;
+  border: 2px solid #a8dcf7;
+  border-radius: 10px;
+  padding: 6px 4px;
+}
+
+/* Плашка пошагового обучения */
+.tutorial-banner {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  background: linear-gradient(180deg, #98f763 0%, #2eb81c 100%);
+  color: #ffffff;
+  border: 3px solid #ffffff;
+  border-radius: 999px;
+  padding: 7px 18px;
+  font-weight: 900;
+  font-size: 13px;
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(0, 60, 10, 0.55);
+  box-shadow: 0 6px 16px rgba(10, 90, 20, 0.35);
+  pointer-events: none;
+  max-width: 92%;
+  animation: tutPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes tutPulse {
+  0%, 100% { transform: translateX(-50%) scale(1); }
+  50% { transform: translateX(-50%) scale(1.03); }
+}
 }
 .tab-top { background: linear-gradient(180deg, #df8cff, #9634e6 55%, #bf66ff); }
 .tab-drink { background: linear-gradient(180deg, #6beaff, #0e90e6 55%, #3dc8ff); }
